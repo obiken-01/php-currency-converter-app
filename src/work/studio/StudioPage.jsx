@@ -8,7 +8,7 @@ import RenderStep from "./components/RenderStep";
 
 /** The four steps. Mounted only for an allowed user, so nothing loads otherwise. */
 function Studio() {
-  const { state, job, templates, downloading, actions } = useStudio();
+  const { state, job, templates, downloading, localFile, actions } = useStudio();
 
   return (
     <Box sx={{ minWidth: 0 }}>
@@ -18,7 +18,7 @@ function Studio() {
       <Stack spacing={2}>
         <UploadStep state={state} actions={actions} />
         <OptionsStep state={state} templates={templates} actions={actions} />
-        <DraftStep state={state} templates={templates} actions={actions} />
+        <DraftStep state={state} templates={templates} localFile={localFile} actions={actions} />
         <RenderStep state={state} job={job} downloading={downloading} actions={actions} />
       </Stack>
     </Box>

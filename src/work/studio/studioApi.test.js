@@ -455,3 +455,58 @@ describe("not configured", () => {
     expect(adapter).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("strip", () => {
+  it("fetches the sprite as a blob and reads the layout from the headers", async () => {
+    const blob = new Blob(["jpeg"]);
+    spies.get.mockImplementation(() => Promise.resolve({
+      data: blob,
+      headers: {
+        "x-strip-count": "12", "x-strip-interval": "0.5",
+        "x-strip-tile-width": "160", "x-strip-tile-height": "90",
+      },
+    }));
+    const strip = await studioApi.strip("f1");
+    expect(lastCall("get")[0]).toBe("/files/f1/strip");
+    expect(lastCall("get")[1]).toMatchObject({ responseType: "blob", timeout: 120_000 });
+    expect(strip).toEqual({ blob, count: 12, interval: 0.5, tileWidth: 160, tileHeight: 90 });
+  });
+
+  it.each([
+    ["count", "x-strip-count", undefined],
+    ["count", "x-strip-count", "0"],
+    ["tile width", "x-strip-tile-width", "abc"],
+    ["tile height", "x-strip-tile-height", "-1"],
+    ["interval", "x-strip-interval", undefined],
+    ["interval", "x-strip-interval", "-0.5"],
+  ])("rejects a response with an invalid %s header (%s=%s)", async (_name, header, value) => {
+    const headers = {
+      "x-strip-count": "12", "x-strip-interval": "0.5",
+      "x-strip-tile-width": "160", "x-strip-tile-height": "90",
+    };
+    if (value === undefined) delete headers[header];
+    else headers[header] = value;
+    spies.get.mockImplementation(() => Promise.resolve({ data: new Blob(["jpeg"]), headers }));
+    await expect(studioApi.strip("f1")).rejects.toThrow(/usable dimensions/);
+  });
+
+  it("accepts a zero interval (a single-frame strip)", async () => {
+    spies.get.mockImplementation(() => Promise.resolve({
+      data: new Blob(["jpeg"]),
+      headers: {
+        "x-strip-count": "1", "x-strip-interval": "0",
+        "x-strip-tile-width": "160", "x-strip-tile-height": "90",
+      },
+    }));
+    expect((await studioApi.strip("f1")).interval).toBe(0);
+  });
+
+  it("reads a Blob error body so errorCode works", async () => {
+    const body = new Blob([JSON.stringify({ code: "strip_busy", message: "Still being made." })]);
+    const error = new AxiosError("busy", "ERR_BAD_RESPONSE", undefined, undefined, { status: 503, data: body });
+    spies.get.mockImplementation(() => Promise.reject(error));
+    const caught = await studioApi.strip("f1").catch((e) => e);
+    expect(errorCode(caught)).toBe("strip_busy");
+    expect(errorMessage(caught)).toBe("Still being made.");
+  });
+});
