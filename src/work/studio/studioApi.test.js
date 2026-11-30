@@ -455,3 +455,20 @@ describe("not configured", () => {
     expect(adapter).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("strip", () => {
+  it("fetches the sprite as a blob and reads the layout from the headers", async () => {
+    const blob = new Blob(["jpeg"]);
+    spies.get.mockImplementation(() => Promise.resolve({
+      data: blob,
+      headers: {
+        "x-strip-count": "12", "x-strip-interval": "0.5",
+        "x-strip-tile-width": "160", "x-strip-tile-height": "90",
+      },
+    }));
+    const strip = await studioApi.strip("f1");
+    expect(lastCall("get")[0]).toBe("/files/f1/strip");
+    expect(lastCall("get")[1]).toMatchObject({ responseType: "blob", timeout: 120_000 });
+    expect(strip).toEqual({ blob, count: 12, interval: 0.5, tileWidth: 160, tileHeight: 90 });
+  });
+});

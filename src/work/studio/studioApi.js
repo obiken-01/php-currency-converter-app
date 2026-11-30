@@ -183,6 +183,14 @@ export const studioApi = {
       .post(`/renders/${jobId}/download-link`, undefined, { timeout: FAST })
       .then(data)
       .then((link) => STUDIO_URL + link.url),
+  strip: (fileId) =>
+    studioHttp.get(`/files/${fileId}/strip`, { responseType: "blob", timeout: SLOW }).then((res) => ({
+      blob: res.data,
+      count: Number(res.headers["x-strip-count"]),
+      interval: Number(res.headers["x-strip-interval"]),
+      tileWidth: Number(res.headers["x-strip-tile-width"]),
+      tileHeight: Number(res.headers["x-strip-tile-height"]),
+    })),
   deleteRender: (jobId) => studioHttp.delete(`/renders/${jobId}`, { timeout: FAST }).then(data),
 };
 
