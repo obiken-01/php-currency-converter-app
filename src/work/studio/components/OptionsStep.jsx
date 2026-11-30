@@ -83,7 +83,7 @@ export default function OptionsStep({ state, templates, actions }) {
   const { options } = state;
   const working = state.drafting === "draft";
   const picker = pickerSong(state);
-  const templateSec = state.templateList ? totalDuration(state.templateList) : null;
+  const templateSec = options.templateId && state.templateList ? totalDuration(state.templateList) : null;
 
   return (
     <StepCard number="2" title="Options" disabled={!enabled}>

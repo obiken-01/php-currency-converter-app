@@ -1,6 +1,7 @@
 // The Studio page's state and every decision that does not need the DOM.
 // Pure: no React, no requests, no storage. The page's effects live in useStudio.js.
 import { describeSlot, fillSlot, skipSlot, slotProblems, totalDuration } from "./slotEdits";
+import { pickerWindow } from "./songPick";
 
 export const DEFAULT_OPTIONS = {
   aspect: "9:16",
@@ -283,8 +284,23 @@ export const inputsReady = (state) => state.phase === "ready" && visualFiles(sta
 export const canMakeDraft = (state) =>
   inputsReady(state) && !state.clearing && state.drafting === null && (!state.options.templateId || state.templateList !== null);
 
+/**
+ * The start a draft asks for: options.startSec kept inside the song for the
+ * current Length or template, as the picker shows it. Unchanged while the
+ * song's length is unknown; null for the beginning.
+ */
+export function requestStart(state) {
+  const { startSec, length } = state.options;
+  if (startSec === null || startSec === undefined) return null;
+  const a = state.analysis;
+  const song = musicFile(state);
+  if (!song || !a || a.fileId !== song.fileId || a.status !== "done" || !(a.durationSec > 0)) return startSec;
+  const templateSec = state.options.templateId && state.templateList ? totalDuration(state.templateList) : null;
+  return pickerWindow({ length, templateSec, durationSec: a.durationSec, startSec }).start;
+}
+
 export function draftRequest(state, seed) {
-  const { aspect, pace, length, startSec, audioMode, templateId } = state.options;
+  const { aspect, pace, length, audioMode, templateId } = state.options;
   const request = {
     fileIds: visualFiles(state).map((f) => f.fileId),
     musicFileId: musicFile(state)?.fileId,
@@ -294,7 +310,8 @@ export function draftRequest(state, seed) {
     audioMode,
     seed,
   };
-  if (startSec !== null && startSec !== undefined) request.startSec = startSec;
+  const start = requestStart(state);
+  if (start !== null) request.startSec = start;
   if (templateId && state.templateList) request.template = state.templateList;
   return request;
 }
@@ -307,7 +324,7 @@ export function draftStale(state) {
   return (
     req.aspect !== state.options.aspect ||
     req.audioMode !== state.options.audioMode ||
-    (req.startSec ?? null) !== (state.options.startSec ?? null) ||
+    (req.startSec ?? null) !== requestStart(state) ||
     req.musicFileId !== musicFile(state)?.fileId
   );
 }
@@ -450,7 +467,16 @@ export function renderLine(view) {
 
 // ---- reducer --------------------------------------------------------------
 
+/** Every action; a start picked on one song does not carry over to another (or to none). */
 export function reducer(state, action) {
+  const next = step(state, action);
+  if (next !== state && next.options.startSec !== null && musicFile(next)?.fileId !== musicFile(state)?.fileId) {
+    return { ...next, options: { ...next.options, startSec: null } };
+  }
+  return next;
+}
+
+function step(state, action) {
   switch (action.type) {
     case "project/loaded": {
       const snap = projectSnapshot(action.project);

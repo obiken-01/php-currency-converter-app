@@ -8,6 +8,7 @@ import {
   draftHeader,
   draftRequest,
   draftStale,
+  requestStart,
   filesById,
   formatGb,
   formatSize,
@@ -928,5 +929,73 @@ describe("fix wave: removing the old song while a new one is pending", () => {
     expect(s.songCandidate).toBeNull();
     s = reducer(s, { type: "upload/done", localId: "s2", meta: meta("m2", "audio") });
     expect(musicFile(s).fileId).toBe("m2");
+  });
+});
+
+describe("the start and the song", () => {
+  const analysed = (s, fileId, durationSec) =>
+    reducer(reducer(s, { type: "analysis/started", fileId }), { type: "analysis/done", fileId, tempo: 120, durationSec, peaks: [0.5], beats: [] });
+
+  it("a new song that replaces the old one resets the start", () => {
+    let s = reducer(analysed(loaded({ files: [meta("v1", "video"), meta("m1", "audio")] }), "m1", 200), { type: "start/set", sec: 42 });
+    s = reducer(s, { type: "files/picked", plan: planPick(s, [pick("s2", file("new.mp3"))]) });
+    s = reducer(s, { type: "upload/done", localId: "s2", meta: meta("m2", "audio") });
+    expect(s.options.startSec).toBe(42); // the old song is still the music
+    s = analysed(s, "m2", 100);
+    expect(musicFile(s).fileId).toBe("m2");
+    expect(s.options.startSec).toBeNull();
+  });
+
+  it("a rejected new song keeps the start", () => {
+    let s = reducer(analysed(loaded({ files: [meta("v1", "video"), meta("m1", "audio")] }), "m1", 200), { type: "start/set", sec: 42 });
+    s = reducer(s, { type: "files/picked", plan: planPick(s, [pick("s2", file("new.mp3"))]) });
+    s = reducer(s, { type: "upload/done", localId: "s2", meta: meta("m2", "audio") });
+    s = reducer(reducer(s, { type: "analysis/started", fileId: "m2" }), { type: "analysis/failed", fileId: "m2", message: "No beat." });
+    expect(musicFile(s).fileId).toBe("m1");
+    expect(s.options.startSec).toBe(42);
+  });
+
+  it("removing the song, or the server losing it, resets the start", () => {
+    let s = reducer(ready(), { type: "start/set", sec: 42 });
+    s = reducer(s, { type: "row/removed", localId: "f:m1" });
+    expect(musicFile(s)).toBeNull();
+    expect(s.options.startSec).toBeNull();
+    s = reducer(ready(), { type: "start/set", sec: 42 });
+    s = reducer(s, { type: "project/synced", project: project({ files: [meta("v1", "video")] }) });
+    expect(s.options.startSec).toBeNull();
+  });
+
+  it("other actions keep the start", () => {
+    let s = reducer(ready(), { type: "start/set", sec: 42 });
+    s = reducer(s, { type: "options/changed", key: "pace", value: "fast" });
+    s = reducer(s, { type: "row/removed", localId: "f:v1" });
+    expect(s.options.startSec).toBe(42);
+  });
+
+  it("the draft asks for the start the picker shows", () => {
+    let s = reducer(analysed(ready(), "m1", 100), { type: "start/set", sec: 80 });
+    expect(requestStart(s)).toBe(70); // 30 s window in a 100 s song
+    expect(draftRequest(s, 1).startSec).toBe(70);
+    s = reducer(s, { type: "options/changed", key: "length", value: 15 });
+    expect(draftRequest(s, 1).startSec).toBe(80);
+    const template = { id: "t1", name: "Reel", editList: editList([emptySeg(0, 25)]) };
+    s = reducer(s, { type: "template/chosen", template });
+    expect(draftRequest(s, 1).startSec).toBe(75);
+  });
+
+  it("the start is sent as is while the song's length is unknown, and not at all for the beginning", () => {
+    let s = reducer(ready(), { type: "start/set", sec: 500 });
+    expect(draftRequest(s, 1).startSec).toBe(500);
+    s = reducer(analysed(ready(), "m1", 100), { type: "start/set", sec: null });
+    expect(Object.keys(draftRequest(s, 1))).not.toContain("startSec");
+  });
+
+  it("a clamped start does not make the draft stale", () => {
+    let s = reducer(analysed(ready(), "m1", 100), { type: "start/set", sec: 80 });
+    const request = draftRequest(s, 1);
+    s = reducer(reducer(s, { type: "draft/started", mode: "draft", seed: 1 }), { type: "draft/done", editList: editList([]), warnings: [], request });
+    expect(draftStale(s)).toBe(false);
+    s = reducer(s, { type: "start/set", sec: 60 });
+    expect(draftStale(s)).toBe(true);
   });
 });

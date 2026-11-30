@@ -3,7 +3,7 @@ import { Box, Button, CircularProgress, IconButton, Stack, Typography } from "@m
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import PauseIcon from "@mui/icons-material/Pause";
 import { studioApi } from "../studioApi";
-import { loopTarget, pickerWindow, rangeText, snapStart, startFromOffset, stepBeat } from "../songPick";
+import { loopTarget, maxStart, pickerWindow, rangeText, snapStart, startFromOffset, stepBeat } from "../songPick";
 
 const WAVE_HEIGHT = 56;
 const TICK_HEIGHT = 6;
@@ -184,8 +184,22 @@ export default function SongPicker({ fileId, name, analysis, length, templateSec
     if (d.moved) commit(d.last);
     setDragStart(null);
   };
+  const fromBeginning = () => {
+    onChange(null);
+    player.restart(pickerWindow({ length, templateSec, durationSec, startSec: null }));
+  };
   const onKeyDown = (event) => {
     if (disabled) return;
+    if (event.key === "Home") {
+      event.preventDefault();
+      fromBeginning();
+      return;
+    }
+    if (event.key === "End") {
+      event.preventDefault();
+      commit(maxStart(durationSec, dragSec));
+      return;
+    }
     const dir = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
     if (!dir) return;
     event.preventDefault();
@@ -213,7 +227,7 @@ export default function SongPicker({ fileId, name, analysis, length, templateSec
           color="primary"
           aria-label={player.playing ? "Pause" : "Play the chosen part"}
           onClick={player.toggle}
-          disabled={disabled}
+          disabled={disabled && !player.playing}
           sx={{ flexShrink: 0, border: 1, borderColor: "divider", borderRadius: 1 }}
         >
           {player.loading ? <CircularProgress size={18} color="inherit" /> : player.playing ? <PauseIcon fontSize="small" /> : <PlayArrowIcon fontSize="small" />}
@@ -275,10 +289,7 @@ export default function SongPicker({ fileId, name, analysis, length, templateSec
           {text}
         </Typography>
         {startSec != null && (
-          <Button size="small" color="inherit" onClick={() => {
-              onChange(null);
-              player.restart(pickerWindow({ length, templateSec, durationSec, startSec: null }));
-            }} disabled={disabled} sx={{ color: "text.secondary", flexShrink: 0 }}>
+          <Button size="small" color="inherit" onClick={fromBeginning} disabled={disabled} sx={{ color: "text.secondary", flexShrink: 0 }}>
             From the beginning
           </Button>
         )}
