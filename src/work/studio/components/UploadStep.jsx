@@ -11,6 +11,8 @@ import {
 } from "@mui/material";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 import StepCard from "./StepCard";
+import ShotPicture from "./editor/ShotPicture";
+import { formatTime } from "../slotEdits";
 import { KEEP_OPEN, canPick, formatSize, restartLabel, rowStatusText, uploadsActive, usageLine } from "../studioState";
 
 const ACCEPT = "video/mp4,video/quicktime,image/*,audio/*,.heic,.heif,.m4a";
@@ -47,9 +49,30 @@ function FileRow({ row, analysis, locked, actions }) {
   const cancellable = ["waiting", "uploading", "paused", "interrupted"].includes(row.status);
   const isMusic = row.kind === "audio" && row.status === "done" && analysis?.fileId === row.meta?.fileId;
 
+  const picture = row.status === "done" && (row.kind === "video" || row.kind === "photo") ? row.meta : null;
+
   return (
     <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5, borderColor: row.status === "error" ? "error.main" : undefined }}>
       <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
+        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ flexGrow: 1, minWidth: 0 }}>
+        {picture && (
+          // The middle of a clip says more than its first frame (often a take-off or a black fade).
+          <ShotPicture
+            fileId={picture.fileId}
+            sec={(picture.durationSec ?? 0) / 2}
+            number={picture.kind === "photo" ? "photo" : "video"}
+            sx={{ width: 96, flexShrink: 0, border: "1px solid", borderColor: "divider" }}
+          >
+            {picture.durationSec != null && (
+              <Typography
+                variant="caption"
+                sx={{ position: "absolute", right: 2, bottom: 2, px: 0.5, lineHeight: 1.4, bgcolor: "rgba(0,0,0,0.7)", color: "#fff" }}
+              >
+                {formatTime(picture.durationSec)}
+              </Typography>
+            )}
+          </ShotPicture>
+        )}
         <Box sx={{ flexGrow: 1, minWidth: 0 }}>
           <Stack direction="row" spacing={1} alignItems="baseline" sx={{ minWidth: 0 }}>
             <Typography variant="body2" fontWeight={600} noWrap sx={{ minWidth: 0 }} title={row.name}>
@@ -76,6 +99,7 @@ function FileRow({ row, analysis, locked, actions }) {
           )}
           {isMusic && <MusicLine analysis={analysis} />}
         </Box>
+        </Stack>
         <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap sx={{ flexShrink: 0 }}>
           {row.status === "paused" && (
             <Button size="small" onClick={() => actions.resumeRow(row)} disabled={row.busy || locked}>
