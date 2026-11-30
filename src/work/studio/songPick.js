@@ -41,3 +41,31 @@ export function snapStart(beats, sec, durationSec, windowLen) {
 export function rangeText(startSec, windowLen, durationSec) {
   return `${formatTime(startSec)} – ${formatTime(startSec + windowLen)} of ${formatTime(durationSec)}`;
 }
+
+/** For "all", the start can go up to this many seconds before the song's end. */
+export const ALL_MIN_SEC = 5;
+
+/**
+ * The window as the picker shows it. dragSec is the length the start is
+ * clamped with (for "all" the window runs to the end, so the start may go up
+ * to ALL_MIN_SEC before it); start is startSec (null = the beginning) kept in range;
+ * sec is the window's length from that start.
+ */
+export function pickerWindow({ length, templateSec, durationSec, startSec }) {
+  const dragSec = !templateSec && length === "all" ? Math.min(ALL_MIN_SEC, durationSec) : windowSec({ length, templateSec, durationSec });
+  const start = round3(clampStart(startSec ?? 0, durationSec, dragSec));
+  return { start, dragSec, sec: windowSec({ length, templateSec, durationSec, startSec: start }) };
+}
+
+/** Arrow keys: the next beat after (dir 1) or before (dir -1) sec, else a second; kept in range. */
+export function stepBeat(beats, sec, dir, durationSec, windowLen) {
+  const list = beats || [];
+  const next = dir > 0 ? list.find((b) => b > sec + 1e-3) : [...list].reverse().find((b) => b < sec - 1e-3);
+  return round3(clampStart(next ?? sec + dir, durationSec, windowLen));
+}
+
+/** Where playback should jump to keep looping the window, or null to let it play. */
+export function loopTarget(currentSec, startSec, windowLen) {
+  if (currentSec >= startSec + windowLen || currentSec < startSec - 0.5) return startSec;
+  return null;
+}

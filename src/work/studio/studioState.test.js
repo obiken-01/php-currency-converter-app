@@ -365,19 +365,6 @@ describe("options", () => {
     expect(s.options.pace).toBe("fast");
   });
 
-  it("parses Start at, and flags an invalid entry", () => {
-    let s = reducer(ready(), { type: "start/changed", text: "0:12" });
-    expect(s.options.startSec).toBe(12);
-    expect(s.startError).toBe(false);
-    s = reducer(s, { type: "start/changed", text: "abc" });
-    expect(s.options.startSec).toBeNull();
-    expect(s.startError).toBe(true);
-    expect(canMakeDraft(s)).toBe(false);
-    s = reducer(s, { type: "start/changed", text: "  " });
-    expect(s.startError).toBe(false);
-    expect(s.options.startSec).toBeNull();
-  });
-
   it("analysis/done stores peaks, beats and duration", () => {
     let s = reducer(ready(), { type: "analysis/started", fileId: "m1" });
     s = reducer(s, { type: "analysis/done", fileId: "m1", tempo: 120, durationSec: 90, peaks: [0.1, 0.9], beats: [0.5, 1] });
@@ -437,7 +424,7 @@ describe("draftRequest", () => {
 
   it("adds startSec only when set, and the template's edit list when one is chosen", () => {
     const template = { id: "t1", name: "Reel", editList: editList([emptySeg(0, 1)]) };
-    let s = reducer(ready(), { type: "start/changed", text: "1:05" });
+    let s = reducer(ready(), { type: "start/set", sec: 65 });
     s = reducer(s, { type: "options/changed", key: "length", value: "all" });
     s = reducer(s, { type: "template/chosen", template });
     const req = draftRequest(s, 7);
@@ -489,13 +476,11 @@ describe("draft", () => {
     expect(s.draftError).toBeNull();
   });
 
-  it("start/set stores startSec, clears the typed text, and stales a draft", () => {
+  it("start/set stores startSec and stales a draft", () => {
     let s = draftOf(ready(), [videoSeg("v1", 0, 2)]);
     expect(draftStale(s)).toBe(false);
     s = reducer(s, { type: "start/set", sec: 42 });
     expect(s.options.startSec).toBe(42);
-    expect(s.startText).toBe("");
-    expect(s.startError).toBe(false);
     expect(draftStale(s)).toBe(true);
     s = reducer(s, { type: "start/set", sec: null });
     expect(s.options.startSec).toBeNull();

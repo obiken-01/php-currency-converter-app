@@ -1,6 +1,6 @@
 // The Studio page's state and every decision that does not need the DOM.
 // Pure: no React, no requests, no storage. The page's effects live in useStudio.js.
-import { describeSlot, fillSlot, parseTime, skipSlot, slotProblems, totalDuration } from "./slotEdits";
+import { describeSlot, fillSlot, skipSlot, slotProblems, totalDuration } from "./slotEdits";
 
 export const DEFAULT_OPTIONS = {
   aspect: "9:16",
@@ -51,8 +51,6 @@ export const initialState = {
   notices: [],
   analysis: null, // { fileId, status: "working" | "done" | "error", tempo, error, durationSec, peaks (0..1), beats }
   options: DEFAULT_OPTIONS,
-  startText: "",
-  startError: false,
   templateList: null, // the chosen template's edit list (Skip edits it) until a draft exists
   seed: null,
   draft: null, // { editList, warnings, request }
@@ -283,7 +281,7 @@ export const canPick = (state) => state.phase === "ready" && !state.clearing;
 export const inputsReady = (state) => state.phase === "ready" && visualFiles(state).length > 0 && musicFile(state) !== null;
 
 export const canMakeDraft = (state) =>
-  inputsReady(state) && !state.clearing && !state.startError && state.drafting === null && (!state.options.templateId || state.templateList !== null);
+  inputsReady(state) && !state.clearing && state.drafting === null && (!state.options.templateId || state.templateList !== null);
 
 export function draftRequest(state, seed) {
   const { aspect, pace, length, startSec, audioMode, templateId } = state.options;
@@ -606,13 +604,7 @@ export function reducer(state, action) {
     case "options/changed":
       return { ...state, options: { ...state.options, [action.key]: action.value } };
     case "start/set":
-      return { ...state, startText: "", startError: false, options: { ...state.options, startSec: action.sec } };
-    case "start/changed": {
-      const text = action.text;
-      if (text.trim() === "") return { ...state, startText: text, startError: false, options: { ...state.options, startSec: null } };
-      const sec = parseTime(text);
-      return { ...state, startText: text, startError: sec === null, options: { ...state.options, startSec: sec } };
-    }
+      return { ...state, options: { ...state.options, startSec: action.sec } };
     case "template/chosen":
       return {
         ...state,

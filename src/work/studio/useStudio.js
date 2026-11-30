@@ -532,7 +532,6 @@ export function useStudio() {
       dismissNotices: () => dispatch({ type: "notices/dismissed" }),
       setOption: (key, value) => dispatch({ type: "options/changed", key, value }),
       setStartSec: (sec) => dispatch({ type: "start/set", sec }),
-      setStart: (text) => dispatch({ type: "start/changed", text }),
       chooseTemplate,
       removeTemplate,
       makeDraft: () => makeDraft("draft"),
