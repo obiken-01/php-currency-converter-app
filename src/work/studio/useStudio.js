@@ -6,6 +6,8 @@ import { useToast } from "../context/toastContext";
 import { errorCode, errorMessage, studioApi } from "./studioApi";
 import { findInterrupted, forgetAllUploads, forgetUpload, kindOf, uploadFile } from "./upload/chunks";
 import { createUploadQueue } from "./upload/uploadQueue";
+import { localMedia } from "./localMedia";
+import { stripCache } from "./strips";
 import { deleteTemplate, loadTemplates, saveTemplate, toTemplate } from "./templates";
 import {
   MAX_PARALLEL_UPLOADS,
@@ -220,6 +222,7 @@ export function useStudio() {
         send({ type: "upload/progress", localId: id, progress: event.progress });
         break;
       case "done":
+        if (event.meta?.kind === "video") localMedia.remember(event.meta.fileId, files.current.get(id));
         files.current.delete(id);
         completed.current.set(id, event.meta);
         send({ type: "upload/done", localId: id, meta: event.meta });
@@ -271,6 +274,8 @@ export function useStudio() {
     const meta = row.meta ?? completed.current.get(row.localId);
     completed.current.delete(row.localId);
     if (meta) {
+      localMedia.forget(meta.fileId);
+      stripCache.forget(meta.fileId);
       await ignore404(studioApi.deleteFile(meta.fileId));
       return;
     }
@@ -280,6 +285,7 @@ export function useStudio() {
       const result = await queue.cancel(row.localId);
       if (result.status === "done") {
         // It finished while being cancelled.
+        stripCache.forget(result.meta.fileId);
         await ignore404(studioApi.deleteFile(result.meta.fileId));
         return;
       }
@@ -471,6 +477,8 @@ export function useStudio() {
       forgetAllUploads();
       files.current.clear();
       completed.current.clear();
+      localMedia.clear();
+      stripCache.clear();
       send({ type: "project/cleared" });
       refreshUsage(send, alive);
       say.success("All files and renders are deleted.");
@@ -499,6 +507,7 @@ export function useStudio() {
     job,
     templates,
     downloading,
+    localFile: (fileId) => localMedia.get(fileId),
     actions: {
       pickFiles,
       removeRow,
