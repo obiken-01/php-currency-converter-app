@@ -510,3 +510,21 @@ describe("strip", () => {
     expect(errorMessage(caught)).toBe("Still being made.");
   });
 });
+
+describe("audio", () => {
+  it("fetches the song as a blob", async () => {
+    const blob = new Blob(["mp3"]);
+    spies.get.mockImplementation(() => Promise.resolve({ data: blob }));
+    expect(await studioApi.audio("f1")).toBe(blob);
+    expect(lastCall("get")[0]).toBe("/files/f1/audio");
+    expect(lastCall("get")[1]).toMatchObject({ responseType: "blob", timeout: 120_000 });
+  });
+
+  it("reads a Blob error body so errorCode works", async () => {
+    const body = new Blob([JSON.stringify({ code: "unknown_file", message: "No such file." })]);
+    const error = new AxiosError("nf", "ERR_BAD_REQUEST", undefined, undefined, { status: 404, data: body });
+    spies.get.mockImplementation(() => Promise.reject(error));
+    const caught = await studioApi.audio("f1").catch((e) => e);
+    expect(errorCode(caught)).toBe("unknown_file");
+  });
+});

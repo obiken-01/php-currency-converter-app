@@ -162,7 +162,7 @@ export function useStudio() {
       (result) => {
         if (!alive.current) return;
         const swap = songSwap(stateRef.current, fileId);
-        dispatch({ type: "analysis/done", fileId, tempo: result.tempo, durationSec: result.durationSec });
+        dispatch({ type: "analysis/done", fileId, tempo: result.tempo, durationSec: result.durationSec, peaks: result.peaks, beats: result.beats });
         for (const row of swap.old) {
           discardOnServer(row).then(
             (fileId) => {
@@ -531,7 +531,7 @@ export function useStudio() {
       restartRow,
       dismissNotices: () => dispatch({ type: "notices/dismissed" }),
       setOption: (key, value) => dispatch({ type: "options/changed", key, value }),
-      setStart: (text) => dispatch({ type: "start/changed", text }),
+      setStartSec: (sec) => dispatch({ type: "start/set", sec }),
       chooseTemplate,
       removeTemplate,
       makeDraft: () => makeDraft("draft"),

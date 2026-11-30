@@ -16,7 +16,18 @@ import {
   Typography,
 } from "@mui/material";
 import StepCard from "./StepCard";
-import { ASPECTS, AUDIO_MODES, LENGTHS, PACES, canMakeDraft, inputsReady } from "../studioState";
+import SongPicker from "./SongPicker";
+import { ASPECTS, AUDIO_MODES, LENGTHS, PACES, canMakeDraft, inputsReady, musicFile } from "../studioState";
+import { totalDuration } from "../slotEdits";
+
+/** The song the picker shows: once it is analysed, with a waveform (an older service sends none). */
+function pickerSong(state) {
+  const song = musicFile(state);
+  const a = state.analysis;
+  if (!song || !a || a.fileId !== song.fileId || a.status !== "done") return null;
+  if (!a.peaks?.length || !(a.durationSec > 0)) return null;
+  return { fileId: song.fileId, name: song.filename };
+}
 
 function Choice({ label, value, values, onChange, disabled }) {
   return (
@@ -66,11 +77,13 @@ function DeleteTemplateDialog({ open, onClose, onConfirm }) {
   );
 }
 
-export default function OptionsStep({ state, templates, actions }) {
+export default function OptionsStep({ state, templates, localFile, actions }) {
   const [confirming, setConfirming] = useState(false);
   const enabled = inputsReady(state);
   const { options } = state;
   const working = state.drafting === "draft";
+  const picker = pickerSong(state);
+  const templateSec = options.templateId && state.templateList ? totalDuration(state.templateList) : null;
 
   return (
     <StepCard number="2" title="Options" disabled={!enabled}>
@@ -85,18 +98,24 @@ export default function OptionsStep({ state, templates, actions }) {
         <Choice label="Length" value={options.length} values={LENGTHS} disabled={!enabled} onChange={(v) => actions.setOption("length", v)} />
         <Choice label="Audio" value={options.audioMode} values={AUDIO_MODES} disabled={!enabled} onChange={(v) => actions.setOption("audioMode", v)} />
 
+        {picker && (
+          <Box sx={{ pt: 1 }}>
+            <SongPicker
+              key={picker.fileId}
+              fileId={picker.fileId}
+              localFile={localFile}
+              name={picker.name}
+              analysis={state.analysis}
+              length={options.length}
+              templateSec={templateSec}
+              startSec={options.startSec}
+              disabled={!enabled}
+              onChange={actions.setStartSec}
+            />
+          </Box>
+        )}
+
         <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ pt: 1 }}>
-          <TextField
-            label="Start at"
-            size="small"
-            placeholder="0:12"
-            value={state.startText}
-            disabled={!enabled}
-            onChange={(event) => actions.setStart(event.target.value)}
-            error={state.startError}
-            helperText={state.startError ? "Use m:ss, for example 0:12." : "Optional. Where in the song to start."}
-            sx={{ width: { xs: "100%", sm: 200 } }}
-          />
           <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ minWidth: 0 }}>
             <TextField
               select
