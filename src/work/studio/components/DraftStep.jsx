@@ -8,14 +8,17 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  MenuItem,
-  Paper,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
 import StepCard from "./StepCard";
-import { formatTime, parseTime } from "../slotEdits";
+import BigFrame from "./editor/BigFrame";
+import Filmstrip from "./editor/Filmstrip";
+import ShotTools from "./editor/ShotTools";
+import ReplaceSheet from "./editor/ReplaceSheet";
+import TrimSheet from "./editor/TrimSheet";
+import { canTrim, clampIndex } from "../trim";
 import {
   DRAFT_NOT_KEPT,
   STALE_DRAFT,
@@ -23,104 +26,74 @@ import {
   draftHeader,
   draftStale,
   inputsReady,
-  problemText,
   slotRows,
   visualFiles,
   warningLines,
 } from "../studioState";
 
-/** Start time within a video. Applied when the field loses focus or on Enter. */
-function FromField({ segment, file, onApply }) {
-  const initial = formatTime(segment.source.inSec);
-  const [text, setText] = useState(initial);
-  const [error, setError] = useState(false);
+/**
+ * DJI Fly style editor: the selected shot big, every shot in a sideways
+ * filmstrip, and Replace / Trim / Skip for the selected one. Replace + Trim is
+ * one pending edit: nothing is dispatched until ✓ in the trim sheet.
+ */
+function Editor({ rows, clips, localFile, actions }) {
+  const [selected, setSelected] = useState(0);
+  const [replacing, setReplacing] = useState(false);
+  const [pending, setPending] = useState(null); // { index, file, inSec } while the trim sheet is open
 
-  const apply = () => {
-    if (text === initial) return;
-    const sec = parseTime(text);
-    if (sec === null) {
-      setError(true);
-      return;
-    }
-    setError(false);
-    onApply(file, sec);
+  const byId = Object.fromEntries(clips.map((f) => [f.fileId, f]));
+  const count = rows.items.length;
+  const current = clampIndex(selected, count);
+  const item = rows.items[current];
+  const { segment } = item;
+  const slotSec = segment.durationSec;
+  const isVideo = segment.type === "video";
+  const videoFile = isVideo ? byId[segment.source.fileId] : undefined;
+
+  const openTrim = () => {
+    if (videoFile) setPending({ index: current, file: videoFile, inSec: segment.source.inSec });
+  };
+  const pick = (file) => {
+    setReplacing(false);
+    if (file.kind === "video") setPending({ index: current, file, inSec: 0 });
+    else actions.fillSlot(current, file, 0);
+  };
+  const apply = (inSec) => {
+    if (pending.index < count) actions.fillSlot(pending.index, pending.file, inSec);
+    setPending(null);
   };
 
   return (
-    <TextField
-      size="small"
-      label="From"
-      value={text}
-      error={error}
-      helperText={error ? "Use m:ss." : undefined}
-      onChange={(event) => setText(event.target.value)}
-      onBlur={apply}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") apply();
-      }}
-      sx={{ width: { xs: "100%", sm: 110 } }}
-    />
-  );
-}
-
-function SlotRow({ item, preview, clips, byId, canSkip, actions }) {
-  const { segment, index } = item;
-  const currentId = segment.type === "empty" ? "" : segment.source.fileId;
-  const current = byId[currentId];
-
-  return (
-    <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 1.5, borderColor: item.problem ? "warning.main" : undefined }}>
-      <Stack direction={{ xs: "column", md: "row" }} spacing={1} alignItems={{ md: "center" }}>
-        <Stack direction="row" spacing={1.5} alignItems="baseline" sx={{ flexGrow: 1, minWidth: 0 }}>
-          <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
-            {item.number}
-          </Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
-            {item.range}
-          </Typography>
-          <Typography variant="body2" sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
-            {item.label}
-          </Typography>
-        </Stack>
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }} sx={{ flexShrink: 0 }}>
-          {!preview && (
-            <TextField
-              select
-              size="small"
-              label="Pick clip"
-              value={current ? currentId : ""}
-              onChange={(event) => {
-                const file = byId[event.target.value];
-                if (file) actions.fillSlot(index, file, 0);
-              }}
-              sx={{ width: { xs: "100%", sm: 200 } }}
-            >
-              {clips.map((f) => (
-                <MenuItem key={f.fileId} value={f.fileId}>
-                  {f.filename}
-                </MenuItem>
-              ))}
-            </TextField>
-          )}
-          {!preview && segment.type === "video" && current && (
-            <FromField
-              key={`${currentId}:${segment.source.inSec}`}
-              segment={segment}
-              file={current}
-              onApply={(file, sec) => actions.fillSlot(index, file, sec)}
-            />
-          )}
-          <Button size="small" color="inherit" disabled={!canSkip} onClick={() => actions.skipSlot(index)}>
-            Skip
-          </Button>
-        </Stack>
-      </Stack>
-      {item.problem && (
-        <Typography variant="caption" color="warning.main" component="div" sx={{ mt: 0.5 }}>
-          {problemText(item.problem)}
-        </Typography>
+    <Stack spacing={1.5}>
+      <Box sx={{ width: "100%", maxWidth: 720, mx: "auto" }}>
+        <BigFrame item={item} />
+      </Box>
+      <Filmstrip items={rows.items} selected={current} onSelect={setSelected} />
+      <ShotTools
+        preview={rows.preview}
+        isVideo={isVideo}
+        canTrimShot={Boolean(videoFile) && canTrim(videoFile.durationSec, slotSec)}
+        canSkip={count > 1}
+        onReplace={() => setReplacing(true)}
+        onTrim={openTrim}
+        onSkip={() => actions.skipSlot(current)}
+      />
+      {replacing && (
+        <ReplaceSheet number={item.number} files={clips} slotSec={slotSec} onClose={() => setReplacing(false)} onPick={pick} />
       )}
-    </Paper>
+      {pending && (
+        <TrimSheet
+          key={`${pending.index}:${pending.file.fileId}`}
+          file={pending.file}
+          held={localFile ? localFile(pending.file.fileId) : null}
+          slotSec={rows.items[pending.index]?.segment.durationSec ?? slotSec}
+          initialIn={pending.inSec}
+          number={rows.items[pending.index]?.number ?? item.number}
+          onCancel={() => setPending(null)}
+          onApply={apply}
+        />
+      )}
+    </Stack>
   );
 }
 
@@ -165,11 +138,10 @@ function SaveTemplateDialog({ open, onClose, onSave }) {
   );
 }
 
-export default function DraftStep({ state, templates, actions }) {
+export default function DraftStep({ state, templates, localFile, actions }) {
   const [saving, setSaving] = useState(false);
   const rows = slotRows(state);
   const clips = visualFiles(state);
-  const byId = Object.fromEntries(clips.map((f) => [f.fileId, f]));
   const reshuffling = state.drafting === "reshuffle";
   const filling = state.drafting === "autofill";
   const enabled = Boolean(rows) || inputsReady(state);
@@ -237,20 +209,7 @@ export default function DraftStep({ state, templates, actions }) {
                 {line}
               </Alert>
             ))}
-          <Box component="ol" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1 }}>
-            {rows.items.map((item) => (
-              <Box component="li" key={item.index} sx={{ minWidth: 0 }}>
-                <SlotRow
-                  item={item}
-                  preview={rows.preview}
-                  clips={clips}
-                  byId={byId}
-                  canSkip={rows.items.length > 1}
-                  actions={actions}
-                />
-              </Box>
-            ))}
-          </Box>
+          <Editor rows={rows} clips={clips} localFile={localFile} actions={actions} />
         </Stack>
       )}
       <SaveTemplateDialog open={saving} onClose={() => setSaving(false)} onSave={actions.saveAsTemplate} />
