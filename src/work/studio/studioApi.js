@@ -161,6 +161,19 @@ function putChunk(uploadId, n, blob, { signal, onProgress } = {}) {
     });
 }
 
+/** With responseType "blob" an error body arrives as a Blob; parse it so errorCode/errorMessage work. */
+async function readBlobError(error) {
+  const body = error?.response?.data;
+  if (typeof Blob !== "undefined" && body instanceof Blob) {
+    try {
+      error.response.data = JSON.parse(await body.text());
+    } catch {
+      // Not JSON: leave it as it is.
+    }
+  }
+  throw error;
+}
+
 export const studioApi = {
   session: () => studioHttp.get("/session", { timeout: FAST, refreshAhead: false }).then(data),
   project: () => studioHttp.get("/projects/current", { timeout: FAST }).then(data),
@@ -184,13 +197,16 @@ export const studioApi = {
       .then(data)
       .then((link) => STUDIO_URL + link.url),
   strip: (fileId) =>
-    studioHttp.get(`/files/${fileId}/strip`, { responseType: "blob", timeout: SLOW }).then((res) => ({
-      blob: res.data,
-      count: Number(res.headers["x-strip-count"]),
-      interval: Number(res.headers["x-strip-interval"]),
-      tileWidth: Number(res.headers["x-strip-tile-width"]),
-      tileHeight: Number(res.headers["x-strip-tile-height"]),
-    })),
+    studioHttp
+      .get(`/files/${fileId}/strip`, { responseType: "blob", timeout: SLOW })
+      .then((res) => ({
+        blob: res.data,
+        count: Number(res.headers["x-strip-count"]),
+        interval: Number(res.headers["x-strip-interval"]),
+        tileWidth: Number(res.headers["x-strip-tile-width"]),
+        tileHeight: Number(res.headers["x-strip-tile-height"]),
+      }))
+      .catch(readBlobError),
   deleteRender: (jobId) => studioHttp.delete(`/renders/${jobId}`, { timeout: FAST }).then(data),
 };
 

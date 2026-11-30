@@ -471,4 +471,13 @@ describe("strip", () => {
     expect(lastCall("get")[1]).toMatchObject({ responseType: "blob", timeout: 120_000 });
     expect(strip).toEqual({ blob, count: 12, interval: 0.5, tileWidth: 160, tileHeight: 90 });
   });
+
+  it("reads a Blob error body so errorCode works", async () => {
+    const body = new Blob([JSON.stringify({ code: "strip_busy", message: "Still being made." })]);
+    const error = new AxiosError("busy", "ERR_BAD_RESPONSE", undefined, undefined, { status: 503, data: body });
+    spies.get.mockImplementation(() => Promise.reject(error));
+    const caught = await studioApi.strip("f1").catch((e) => e);
+    expect(errorCode(caught)).toBe("strip_busy");
+    expect(errorMessage(caught)).toBe("Still being made.");
+  });
 });

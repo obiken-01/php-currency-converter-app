@@ -37,12 +37,15 @@ export function createStripCache({
     }
   }
 
-  async function loadWithRetry(fileId) {
+  const forgotten = () => new Error("The strip was forgotten.");
+
+  async function loadWithRetry(fileId, entry) {
     try {
       return await load(fileId);
     } catch (error) {
       if (!isBusy(error)) throw error;
       await retryDelay();
+      if (entries.get(fileId) !== entry) throw forgotten();
       return load(fileId);
     }
   }
@@ -57,10 +60,13 @@ export function createStripCache({
     entry.promise = new Promise((resolve, reject) => {
       queue.push(async () => {
         try {
-          const loaded = await loadWithRetry(fileId);
+          // Forgotten while queued: settle without asking the service.
+          if (entries.get(fileId) !== entry) throw forgotten();
+          const loaded = await loadWithRetry(fileId, entry);
           const url = makeUrl(loaded.blob);
           if (entries.get(fileId) !== entry) {
             revoke(url); // forgotten while loading
+            throw forgotten();
           } else {
             entry.state = "ready";
             entry.strip = {
@@ -69,7 +75,7 @@ export function createStripCache({
             };
             emit();
           }
-          resolve(entry.strip ?? loaded);
+          resolve(entry.strip);
         } catch (error) {
           if (entries.get(fileId) === entry) {
             entry.state = "failed";
@@ -87,6 +93,8 @@ export function createStripCache({
     return entry.promise;
   }
 
+  const has = (fileId) => entries.has(fileId);
+
   function peek(fileId) {
     const entry = entries.get(fileId);
     if (!entry || entry.state === "loading") return undefined;
@@ -102,6 +110,7 @@ export function createStripCache({
   return {
     get,
     peek,
+    has,
     forget(fileId) {
       drop(fileId);
       emit();
@@ -125,8 +134,14 @@ export function useStrip(fileId) {
     stripCache.subscribe,
     () => (fileId ? stripCache.peek(fileId) ?? "loading" : null),
   );
+  // Load on mount, and again whenever the entry is forgotten while mounted.
   useEffect(() => {
-    if (fileId) stripCache.get(fileId);
+    if (!fileId) return undefined;
+    const ensure = () => {
+      if (!stripCache.has(fileId)) stripCache.get(fileId);
+    };
+    ensure();
+    return stripCache.subscribe(ensure);
   }, [fileId]);
   return value;
 }

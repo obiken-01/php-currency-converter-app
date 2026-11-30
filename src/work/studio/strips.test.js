@@ -69,12 +69,15 @@ describe("createStripCache", () => {
   it("revokes a load that finishes after it was forgotten", async () => {
     const d = deferred();
     const { cache, revoke, makeUrl } = setup(() => d.promise);
-    const p = cache.get("f1").catch(() => {});
+    const p = cache.get("f1");
+    const rejected = expect(p).rejects.toThrow("forgotten");
     cache.forget("f1");
     d.resolve({ blob: "b", ...layout });
-    await p;
+    await rejected;
     expect(cache.peek("f1")).toBeUndefined();
-    expect(makeUrl.mock.calls.length === 0 || revoke.mock.calls.length === makeUrl.mock.calls.length).toBe(true);
+    expect(makeUrl).toHaveBeenCalledTimes(1);
+    expect(revoke).toHaveBeenCalledTimes(1);
+    expect(revoke).toHaveBeenCalledWith(makeUrl.mock.results[0].value);
   });
 
   it("loads at most two strips at once, the rest in order", async () => {
@@ -91,6 +94,21 @@ describe("createStripCache", () => {
     ds[0].resolve({ blob: "b", ...layout });
     ds[2].resolve({ blob: "b", ...layout });
     await Promise.all(ps);
+  });
+
+  it("skips a strip forgotten while queued", async () => {
+    const ds = [deferred(), deferred()];
+    const load = vi.fn((id) => (ds[Number(id)] ?? deferred()).promise);
+    const { cache } = setup(load);
+    cache.get("0");
+    cache.get("1");
+    const queued = cache.get("2");
+    const rejected = expect(queued).rejects.toThrow("forgotten");
+    cache.forget("2");
+    ds[0].resolve({ blob: "b", ...layout });
+    ds[1].resolve({ blob: "b", ...layout });
+    await rejected;
+    expect(load.mock.calls.map((c) => c[0])).toEqual(["0", "1"]);
   });
 
   it("retries a busy strip once, then marks it failed", async () => {
