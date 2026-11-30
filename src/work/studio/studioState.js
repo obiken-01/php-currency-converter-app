@@ -49,7 +49,7 @@ export const initialState = {
   restored: false, // the page was rebuilt from the server's project
   files: [],
   notices: [],
-  analysis: null, // { fileId, status: "working" | "done" | "error", tempo, error }
+  analysis: null, // { fileId, status: "working" | "done" | "error", tempo, error, durationSec, peaks (0..1), beats }
   options: DEFAULT_OPTIONS,
   startText: "",
   startError: false,
@@ -309,6 +309,7 @@ export function draftStale(state) {
   return (
     req.aspect !== state.options.aspect ||
     req.audioMode !== state.options.audioMode ||
+    (req.startSec ?? null) !== (state.options.startSec ?? null) ||
     req.musicFileId !== musicFile(state)?.fileId
   );
 }
@@ -572,10 +573,13 @@ export function reducer(state, action) {
     }
 
     case "analysis/started":
-      return { ...state, analysis: { fileId: action.fileId, status: "working", tempo: null, error: null } };
+      return { ...state, analysis: { fileId: action.fileId, status: "working", tempo: null, error: null, durationSec: null, peaks: [], beats: [] } };
     case "analysis/done": {
       if (state.analysis?.fileId !== action.fileId) return state;
-      const analysis = { fileId: action.fileId, status: "done", tempo: action.tempo, error: null };
+      const analysis = {
+        fileId: action.fileId, status: "done", tempo: action.tempo, error: null,
+        durationSec: action.durationSec ?? null, peaks: action.peaks ?? [], beats: action.beats ?? [],
+      };
       const swap = songSwap(state, action.fileId);
       if (!swap.candidate) return { ...state, analysis };
       // The new song is good: it replaces the old one now.
@@ -601,6 +605,8 @@ export function reducer(state, action) {
 
     case "options/changed":
       return { ...state, options: { ...state.options, [action.key]: action.value } };
+    case "start/set":
+      return { ...state, startText: "", startError: false, options: { ...state.options, startSec: action.sec } };
     case "start/changed": {
       const text = action.text;
       if (text.trim() === "") return { ...state, startText: text, startError: false, options: { ...state.options, startSec: null } };

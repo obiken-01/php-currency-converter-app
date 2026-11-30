@@ -215,6 +215,11 @@ export const studioApi = {
         return strip;
       })
       .catch(readBlobError),
+  audio: (fileId) =>
+    studioHttp
+      .get(`/files/${fileId}/audio`, { responseType: "blob", timeout: SLOW })
+      .then((res) => res.data)
+      .catch(readBlobError),
   deleteRender: (jobId) => studioHttp.delete(`/renders/${jobId}`, { timeout: FAST }).then(data),
 };
 

@@ -349,11 +349,11 @@ describe("music and analysis", () => {
 
   it("keeps analysis only for the current song", () => {
     let s = reducer(ready(), { type: "analysis/started", fileId: "m1" });
-    expect(s.analysis).toEqual({ fileId: "m1", status: "working", tempo: null, error: null });
+    expect(s.analysis).toEqual({ fileId: "m1", status: "working", tempo: null, error: null, durationSec: null, peaks: [], beats: [] });
     s = reducer(s, { type: "analysis/done", fileId: "old", tempo: 99, durationSec: 1 });
     expect(s.analysis.status).toBe("working");
     s = reducer(s, { type: "analysis/done", fileId: "m1", tempo: 118.4, durationSec: 100 });
-    expect(s.analysis).toEqual({ fileId: "m1", status: "done", tempo: 118.4, error: null });
+    expect(s.analysis).toEqual({ fileId: "m1", status: "done", tempo: 118.4, error: null, durationSec: 100, peaks: [], beats: [] });
     s = reducer(s, { type: "analysis/failed", fileId: "m1", message: "No clear beat." });
     expect(s.analysis).toEqual({ fileId: "m1", status: "error", tempo: null, error: "No clear beat." });
   });
@@ -376,6 +376,15 @@ describe("options", () => {
     s = reducer(s, { type: "start/changed", text: "  " });
     expect(s.startError).toBe(false);
     expect(s.options.startSec).toBeNull();
+  });
+
+  it("analysis/done stores peaks, beats and duration", () => {
+    let s = reducer(ready(), { type: "analysis/started", fileId: "m1" });
+    s = reducer(s, { type: "analysis/done", fileId: "m1", tempo: 120, durationSec: 90, peaks: [0.1, 0.9], beats: [0.5, 1] });
+    expect(s.analysis).toMatchObject({ status: "done", durationSec: 90, peaks: [0.1, 0.9], beats: [0.5, 1] });
+    s = reducer(reducer(ready(), { type: "analysis/started", fileId: "m1" }), { type: "analysis/done", fileId: "m1", tempo: 120, durationSec: 90 });
+    expect(s.analysis.peaks).toEqual([]);
+    expect(s.analysis.beats).toEqual([]);
   });
 
   it("choosing a template keeps its slots until a draft exists", () => {
@@ -478,6 +487,19 @@ describe("draft", () => {
     expect(s.drafting).toBeNull();
     s = reducer(s, { type: "draft/started", mode: "draft", seed: 3 });
     expect(s.draftError).toBeNull();
+  });
+
+  it("start/set stores startSec, clears the typed text, and stales a draft", () => {
+    let s = draftOf(ready(), [videoSeg("v1", 0, 2)]);
+    expect(draftStale(s)).toBe(false);
+    s = reducer(s, { type: "start/set", sec: 42 });
+    expect(s.options.startSec).toBe(42);
+    expect(s.startText).toBe("");
+    expect(s.startError).toBe(false);
+    expect(draftStale(s)).toBe(true);
+    s = reducer(s, { type: "start/set", sec: null });
+    expect(s.options.startSec).toBeNull();
+    expect(draftStale(s)).toBe(false);
   });
 
   it("changing aspect or audio makes the draft stale; changing back does not", () => {
