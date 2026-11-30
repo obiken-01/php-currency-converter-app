@@ -3,7 +3,7 @@ import { Box, Button, CircularProgress, IconButton, Stack, Typography } from "@m
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import PauseIcon from "@mui/icons-material/Pause";
 import { studioApi } from "../studioApi";
-import { loopTarget, maxStart, pickerWindow, rangeText, snapStart, startFromOffset, stepBeat } from "../songPick";
+import { loopTarget, pickerWindow, rangeText, snapStart, startFromOffset, stepBeat } from "../songPick";
 
 const WAVE_HEIGHT = 56;
 const TICK_HEIGHT = 6;
@@ -46,10 +46,10 @@ function Wave({ peaks, beats, durationSec }) {
 
 /**
  * Plays [start, start + sec) of the song on a loop. The song is fetched once
- * (on the first ▶) as a blob; it is stopped and released on unmount, which a
+ * (on the first ▶) as a blob, or taken from the page's own File when it still holds it; it is stopped and released on unmount, which a
  * song change (the picker is keyed by fileId) and Clear files cause.
  */
-function useLoopPlayer(fileId, start, sec) {
+function useLoopPlayer(fileId, localFile, start, sec) {
   const audioRef = useRef(null);
   const urlRef = useRef(null);
   const alive = useRef(true);
@@ -98,7 +98,9 @@ function useLoopPlayer(fileId, start, sec) {
     }
     setLoading(true);
     setError(null);
-    studioApi.audio(fileId).then(
+    const held = localFile ? localFile(fileId) : null;
+    const source = held ? Promise.resolve(held) : studioApi.audio(fileId);
+    source.then(
       (blob) => {
         if (!alive.current) return;
         urlRef.current = URL.createObjectURL(blob);
@@ -141,7 +143,7 @@ function useLoopPlayer(fileId, start, sec) {
  * anywhere moves that window; on release it snaps to the nearest beat and
  * becomes options.startSec. ▶ plays the window on a loop.
  */
-export default function SongPicker({ fileId, name, analysis, length, templateSec, startSec, disabled, onChange }) {
+export default function SongPicker({ fileId, localFile, name, analysis, length, templateSec, startSec, disabled, onChange }) {
   const { peaks, beats, durationSec } = analysis;
   const [boxEl, setBoxEl] = useState(null);
   const width = useWidth(boxEl);
@@ -150,16 +152,16 @@ export default function SongPicker({ fileId, name, analysis, length, templateSec
   // The start while dragging; null when not dragging.
   const [dragStart, setDragStart] = useState(null);
   const drag = useRef(null);
-  const settled = pickerWindow({ length, templateSec, durationSec, startSec });
-  const shown = dragStart === null ? settled : pickerWindow({ length, templateSec, durationSec, startSec: dragStart });
-  const { dragSec } = settled;
+  const settled = pickerWindow({ length, templateSec, durationSec, beats, startSec });
+  const shown = dragStart === null ? settled : pickerWindow({ length, templateSec, durationSec, beats, startSec: dragStart });
+  const { cap } = settled;
 
-  const player = useLoopPlayer(fileId, settled.start, settled.sec);
+  const player = useLoopPlayer(fileId, localFile, settled.start, settled.sec);
 
   const commit = (sec) => {
-    const snapped = snapStart(beats, sec, durationSec, dragSec);
+    const snapped = snapStart(beats, sec, cap);
     onChange(snapped);
-    player.restart(pickerWindow({ length, templateSec, durationSec, startSec: snapped }));
+    player.restart(pickerWindow({ length, templateSec, durationSec, beats, startSec: snapped }));
   };
 
   const onPointerDown = (event) => {
@@ -173,7 +175,7 @@ export default function SongPicker({ fileId, name, analysis, length, templateSec
     const dx = event.clientX - d.x;
     if (!d.moved && Math.abs(dx) < 2) return;
     d.moved = true;
-    d.last = startFromOffset(d.start * pxPerSec + dx, pxPerSec, durationSec, dragSec);
+    d.last = startFromOffset(d.start * pxPerSec + dx, pxPerSec, cap);
     setDragStart(d.last);
   };
   // pointerup and lostpointercapture both end a drag; the first one commits.
@@ -186,7 +188,7 @@ export default function SongPicker({ fileId, name, analysis, length, templateSec
   };
   const fromBeginning = () => {
     onChange(null);
-    player.restart(pickerWindow({ length, templateSec, durationSec, startSec: null }));
+    player.restart(pickerWindow({ length, templateSec, durationSec, beats, startSec: null }));
   };
   const onKeyDown = (event) => {
     if (disabled) return;
@@ -197,13 +199,13 @@ export default function SongPicker({ fileId, name, analysis, length, templateSec
     }
     if (event.key === "End") {
       event.preventDefault();
-      commit(maxStart(durationSec, dragSec));
+      commit(cap);
       return;
     }
     const dir = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
     if (!dir) return;
     event.preventDefault();
-    commit(stepBeat(beats, settled.start, dir, durationSec, dragSec));
+    commit(stepBeat(beats, settled.start, dir, cap));
   };
 
   const left = (shown.start / durationSec) * 100;
@@ -238,7 +240,7 @@ export default function SongPicker({ fileId, name, analysis, length, templateSec
           tabIndex={disabled ? -1 : 0}
           aria-label="Part of the song"
           aria-valuemin={0}
-          aria-valuemax={Math.max(0, durationSec - dragSec)}
+          aria-valuemax={cap}
           aria-valuenow={shown.start}
           aria-valuetext={text}
           aria-disabled={disabled || undefined}
@@ -253,7 +255,7 @@ export default function SongPicker({ fileId, name, analysis, length, templateSec
             flexGrow: 1,
             minWidth: 0,
             height: WAVE_HEIGHT,
-            touchAction: "none",
+            touchAction: "pan-y",
             userSelect: "none",
             cursor: disabled ? "default" : "grab",
             "&:active": { cursor: disabled ? "default" : "grabbing" },

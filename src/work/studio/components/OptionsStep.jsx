@@ -77,7 +77,7 @@ function DeleteTemplateDialog({ open, onClose, onConfirm }) {
   );
 }
 
-export default function OptionsStep({ state, templates, actions }) {
+export default function OptionsStep({ state, templates, localFile, actions }) {
   const [confirming, setConfirming] = useState(false);
   const enabled = inputsReady(state);
   const { options } = state;
@@ -103,6 +103,7 @@ export default function OptionsStep({ state, templates, actions }) {
             <SongPicker
               key={picker.fileId}
               fileId={picker.fileId}
+              localFile={localFile}
               name={picker.name}
               analysis={state.analysis}
               length={options.length}

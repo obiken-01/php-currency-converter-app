@@ -296,7 +296,7 @@ export function requestStart(state) {
   const song = musicFile(state);
   if (!song || !a || a.fileId !== song.fileId || a.status !== "done" || !(a.durationSec > 0)) return startSec;
   const templateSec = state.options.templateId && state.templateList ? totalDuration(state.templateList) : null;
-  return pickerWindow({ length, templateSec, durationSec: a.durationSec, startSec }).start;
+  return pickerWindow({ length, templateSec, durationSec: a.durationSec, beats: a.beats, startSec }).start;
 }
 
 export function draftRequest(state, seed) {

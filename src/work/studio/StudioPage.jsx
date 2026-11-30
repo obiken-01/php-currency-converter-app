@@ -17,7 +17,7 @@ function Studio() {
       </Typography>
       <Stack spacing={2}>
         <UploadStep state={state} actions={actions} />
-        <OptionsStep state={state} templates={templates} actions={actions} />
+        <OptionsStep state={state} templates={templates} localFile={localFile} actions={actions} />
         <DraftStep state={state} templates={templates} localFile={localFile} actions={actions} />
         <RenderStep state={state} job={job} downloading={downloading} actions={actions} />
       </Stack>
