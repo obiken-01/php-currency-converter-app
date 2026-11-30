@@ -472,6 +472,35 @@ describe("strip", () => {
     expect(strip).toEqual({ blob, count: 12, interval: 0.5, tileWidth: 160, tileHeight: 90 });
   });
 
+  it.each([
+    ["count", "x-strip-count", undefined],
+    ["count", "x-strip-count", "0"],
+    ["tile width", "x-strip-tile-width", "abc"],
+    ["tile height", "x-strip-tile-height", "-1"],
+    ["interval", "x-strip-interval", undefined],
+    ["interval", "x-strip-interval", "-0.5"],
+  ])("rejects a response with an invalid %s header (%s=%s)", async (_name, header, value) => {
+    const headers = {
+      "x-strip-count": "12", "x-strip-interval": "0.5",
+      "x-strip-tile-width": "160", "x-strip-tile-height": "90",
+    };
+    if (value === undefined) delete headers[header];
+    else headers[header] = value;
+    spies.get.mockImplementation(() => Promise.resolve({ data: new Blob(["jpeg"]), headers }));
+    await expect(studioApi.strip("f1")).rejects.toThrow(/usable dimensions/);
+  });
+
+  it("accepts a zero interval (a single-frame strip)", async () => {
+    spies.get.mockImplementation(() => Promise.resolve({
+      data: new Blob(["jpeg"]),
+      headers: {
+        "x-strip-count": "1", "x-strip-interval": "0",
+        "x-strip-tile-width": "160", "x-strip-tile-height": "90",
+      },
+    }));
+    expect((await studioApi.strip("f1")).interval).toBe(0);
+  });
+
   it("reads a Blob error body so errorCode works", async () => {
     const body = new Blob([JSON.stringify({ code: "strip_busy", message: "Still being made." })]);
     const error = new AxiosError("busy", "ERR_BAD_RESPONSE", undefined, undefined, { status: 503, data: body });

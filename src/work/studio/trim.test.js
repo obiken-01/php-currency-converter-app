@@ -3,6 +3,7 @@ import {
   tileAt, maxIn, canTrim, inFromOffset, offsetFromIn, pickableForSlot, applyPending,
   trimScale, clampIndex, formatTenths, shotTitle, shotLength, spriteCover, isStrip,
 } from "./trim";
+import { fillSlot } from "./slotEdits";
 
 const strip = { count: 6, interval: 1, tileWidth: 160 };
 const list = {
@@ -37,6 +38,19 @@ describe("trim math", () => {
     expect(inFromOffset(-50, 40, 10, 2)).toBe(0);
     expect(inFromOffset(1000, 40, 10, 2)).toBe(8);
     expect(inFromOffset(70, 40, 10, 2)).toBeCloseTo(1.766667, 6);
+  });
+  it("maxIn floors to the 1/30 grid so the slot never passes the clip end", () => {
+    expect(maxIn(10.02, 2)).toBe(8);
+    expect(maxIn(7.53, 2)).toBe(5.5);
+    expect(maxIn(2, 2)).toBe(0);
+  });
+  it("inFromOffset clamps to the floored maximum and fillSlot stays inside the clip", () => {
+    const inSec = inFromOffset(1e9, 40, 10.02, 2);
+    expect(inSec).toBe(8);
+    const editList = { timeline: [{ type: "photo", slotStartSec: 0, durationSec: 2 }] };
+    const file = { kind: "video", fileId: "f1", durationSec: 10.02 };
+    const out = fillSlot(editList, 0, file, inSec).timeline[0].source.outSec;
+    expect(out).toBeLessThanOrEqual(10.02);
   });
   it("offsetFromIn", () => {
     expect(offsetFromIn(2, 40)).toBe(80);

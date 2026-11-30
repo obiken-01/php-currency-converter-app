@@ -12,7 +12,9 @@ export function tileAt(strip, sec) {
 
 /** Largest in-point that still leaves a full slot of footage. */
 export function maxIn(clipSec, slotSec) {
-  return snap(Math.max(0, clipSec - slotSec));
+  // Floor to the 1/30 s grid: rounding to nearest can land past the clip end.
+  const frames = Math.floor((clipSec - slotSec) * 30 + 1e-6);
+  return Math.round((Math.max(0, frames) / 30) * 1e6) / 1e6;
 }
 
 export function canTrim(clipSec, slotSec) {

@@ -165,7 +165,10 @@ export function useStudio() {
         dispatch({ type: "analysis/done", fileId, tempo: result.tempo, durationSec: result.durationSec });
         for (const row of swap.old) {
           discardOnServer(row).then(
-            () => refreshUsage(send, alive),
+            (fileId) => {
+              forgetFile(fileId);
+              refreshUsage(send, alive);
+            },
             (error) => say.error(errorMessage(error)),
           );
         }
@@ -267,17 +270,26 @@ export function useStudio() {
     queueRef.current?.add({ id: localId, file, resume });
   }
 
-  /** Removes what the server holds for a row. Throws when the server call fails. */
+  /** Drops the local copy and strip of a deleted file (after its row is gone from state). */
+  function forgetFile(fileId) {
+    if (!fileId) return;
+    localMedia.forget(fileId);
+    stripCache.forget(fileId);
+  }
+
+  /**
+   * Removes what the server holds for a row. Throws when the server call fails.
+   * Resolves to the deleted file's id (or null); the caller forgets it once the
+   * row has left state, so mounted strips don't re-request a file being deleted.
+   */
   async function discardOnServer(row) {
     const file = files.current.get(row.localId);
     files.current.delete(row.localId);
     const meta = row.meta ?? completed.current.get(row.localId);
     completed.current.delete(row.localId);
     if (meta) {
-      localMedia.forget(meta.fileId);
-      stripCache.forget(meta.fileId);
       await ignore404(studioApi.deleteFile(meta.fileId));
-      return;
+      return meta.fileId;
     }
     let uploadId = row.uploadId;
     const queue = queueRef.current;
@@ -285,17 +297,17 @@ export function useStudio() {
       const result = await queue.cancel(row.localId);
       if (result.status === "done") {
         // It finished while being cancelled.
-        stripCache.forget(result.meta.fileId);
         await ignore404(studioApi.deleteFile(result.meta.fileId));
-        return;
+        return result.meta.fileId;
       }
       if (result.status === "failed" && result.error?.uploadId) uploadId = result.error.uploadId;
     }
     if (!uploadId && file) uploadId = findInterrupted(file)?.uploadId ?? null;
     // Another row is still sending to this upload: leave it alone.
-    if (uploadHeldElsewhere(stateRef.current, row.localId, uploadId)) return;
+    if (uploadHeldElsewhere(stateRef.current, row.localId, uploadId)) return null;
     if (file) forgetUpload(file);
     if (uploadId) await ignore404(studioApi.cancelUpload(uploadId));
+    return null;
   }
 
   // ---- step 1 -------------------------------------------------------------
@@ -312,7 +324,10 @@ export function useStudio() {
     dispatch({ type: "files/picked", plan });
     for (const row of plan.replaced) {
       discardOnServer(row).then(
-        () => refreshUsage(send, alive),
+        (fileId) => {
+          forgetFile(fileId);
+          refreshUsage(send, alive);
+        },
         (error) => say.error(errorMessage(error)),
       );
     }
@@ -323,8 +338,9 @@ export function useStudio() {
   async function removeRow(row) {
     send({ type: "row/busy", localId: row.localId, busy: true });
     try {
-      await discardOnServer(row);
+      const fileId = await discardOnServer(row);
       send({ type: "row/removed", localId: row.localId });
+      forgetFile(fileId);
       refreshUsage(send, alive);
     } catch (error) {
       say.error(errorMessage(error));
@@ -477,9 +493,9 @@ export function useStudio() {
       forgetAllUploads();
       files.current.clear();
       completed.current.clear();
+      send({ type: "project/cleared" });
       localMedia.clear();
       stripCache.clear();
-      send({ type: "project/cleared" });
       refreshUsage(send, alive);
       say.success("All files and renders are deleted.");
     } catch (error) {

@@ -199,13 +199,21 @@ export const studioApi = {
   strip: (fileId) =>
     studioHttp
       .get(`/files/${fileId}/strip`, { responseType: "blob", timeout: SLOW })
-      .then((res) => ({
-        blob: res.data,
-        count: Number(res.headers["x-strip-count"]),
-        interval: Number(res.headers["x-strip-interval"]),
-        tileWidth: Number(res.headers["x-strip-tile-width"]),
-        tileHeight: Number(res.headers["x-strip-tile-height"]),
-      }))
+      .then((res) => {
+        const strip = {
+          blob: res.data,
+          count: Number(res.headers["x-strip-count"]),
+          interval: Number(res.headers["x-strip-interval"]),
+          tileWidth: Number(res.headers["x-strip-tile-width"]),
+          tileHeight: Number(res.headers["x-strip-tile-height"]),
+        };
+        const positive = (n) => Number.isFinite(n) && n > 0;
+        if (!positive(strip.count) || !positive(strip.tileWidth) || !positive(strip.tileHeight)
+          || !Number.isFinite(strip.interval) || strip.interval < 0) {
+          throw new Error("The strip came back without usable dimensions.");
+        }
+        return strip;
+      })
       .catch(readBlobError),
   deleteRender: (jobId) => studioHttp.delete(`/renders/${jobId}`, { timeout: FAST }).then(data),
 };
