@@ -35,31 +35,38 @@ import {
  * DJI Fly style editor: the selected shot big, every shot in a sideways
  * filmstrip, and Replace / Trim / Skip for the selected one. Replace + Trim is
  * one pending edit: nothing is dispatched until ✓ in the trim sheet.
+ * Both sheets remember the edit list they were opened on; when a Reshuffle or
+ * Auto-fill replaces it meanwhile, the sheet closes and its edit is dropped.
  */
 function Editor({ rows, clips, localFile, actions }) {
   const [selected, setSelected] = useState(0);
-  const [replacing, setReplacing] = useState(false);
-  const [pending, setPending] = useState(null); // { index, file, inSec } while the trim sheet is open
+  const [replaceOn, setReplaceOn] = useState(null); // the edit list the Replace sheet was opened on
+  const [pending, setPending] = useState(null); // { editList, index, file, inSec } while the trim sheet is open
 
+  const { editList, items } = rows;
+  const count = items.length;
+  if (count === 0) return null;
+
+  const replacing = replaceOn !== null && replaceOn === editList;
+  const trim = pending && pending.editList === editList ? pending : null;
   const byId = Object.fromEntries(clips.map((f) => [f.fileId, f]));
-  const count = rows.items.length;
   const current = clampIndex(selected, count);
-  const item = rows.items[current];
+  const item = items[current];
   const { segment } = item;
   const slotSec = segment.durationSec;
   const isVideo = segment.type === "video";
   const videoFile = isVideo ? byId[segment.source.fileId] : undefined;
 
   const openTrim = () => {
-    if (videoFile) setPending({ index: current, file: videoFile, inSec: segment.source.inSec });
+    if (videoFile) setPending({ editList, index: current, file: videoFile, inSec: segment.source.inSec });
   };
   const pick = (file) => {
-    setReplacing(false);
-    if (file.kind === "video") setPending({ index: current, file, inSec: 0 });
+    setReplaceOn(null);
+    if (file.kind === "video") setPending({ editList, index: current, file, inSec: 0 });
     else actions.fillSlot(current, file, 0);
   };
   const apply = (inSec) => {
-    if (pending.index < count) actions.fillSlot(pending.index, pending.file, inSec);
+    if (trim) actions.fillSlot(trim.index, trim.file, inSec);
     setPending(null);
   };
 
@@ -68,27 +75,27 @@ function Editor({ rows, clips, localFile, actions }) {
       <Box sx={{ width: "100%", maxWidth: 720, mx: "auto" }}>
         <BigFrame item={item} />
       </Box>
-      <Filmstrip items={rows.items} selected={current} onSelect={setSelected} />
+      <Filmstrip items={items} selected={current} onSelect={setSelected} />
       <ShotTools
         preview={rows.preview}
         isVideo={isVideo}
         canTrimShot={Boolean(videoFile) && canTrim(videoFile.durationSec, slotSec)}
         canSkip={count > 1}
-        onReplace={() => setReplacing(true)}
+        onReplace={() => setReplaceOn(editList)}
         onTrim={openTrim}
         onSkip={() => actions.skipSlot(current)}
       />
       {replacing && (
-        <ReplaceSheet number={item.number} files={clips} slotSec={slotSec} onClose={() => setReplacing(false)} onPick={pick} />
+        <ReplaceSheet number={item.number} files={clips} slotSec={slotSec} onClose={() => setReplaceOn(null)} onPick={pick} />
       )}
-      {pending && (
+      {trim && (
         <TrimSheet
-          key={`${pending.index}:${pending.file.fileId}`}
-          file={pending.file}
-          held={localFile ? localFile(pending.file.fileId) : null}
-          slotSec={rows.items[pending.index]?.segment.durationSec ?? slotSec}
-          initialIn={pending.inSec}
-          number={rows.items[pending.index]?.number ?? item.number}
+          key={`${trim.index}:${trim.file.fileId}`}
+          file={trim.file}
+          held={localFile ? localFile(trim.file.fileId) : null}
+          slotSec={items[trim.index].segment.durationSec}
+          initialIn={trim.inSec}
+          number={items[trim.index].number}
           onCancel={() => setPending(null)}
           onApply={apply}
         />

@@ -12,7 +12,7 @@ import { formatTime } from "../../slotEdits";
  */
 export default function ReplaceSheet({ number, files, slotSec, onClose, onPick }) {
   const theme = useTheme();
-  const narrow = useMediaQuery(theme.breakpoints.down("md"));
+  const narrow = useMediaQuery(theme.breakpoints.down("md"), { noSsr: true });
 
   return (
     <Dialog open onClose={onClose} fullScreen={narrow} fullWidth maxWidth="sm">

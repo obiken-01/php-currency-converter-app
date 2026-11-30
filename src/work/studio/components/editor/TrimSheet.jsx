@@ -25,8 +25,11 @@ const LOOP_SLACK_SEC = 0.05;
  * Only when the browser says it can play the type and the video loads within
  * 4 s; otherwise (or on any error) it stays off and the frame shows instead.
  * The object URL lives as long as the sheet and is revoked when it closes.
+ * `video` is the element itself (a callback ref in state): the dialog's portal
+ * mounts its children after the first passive effects, so a plain ref is still
+ * null when they run.
  */
-function useWindowPlayer(videoRef, held, inSec, slotSec) {
+function useWindowPlayer(video, held, inSec, slotSec) {
   const [status, setStatus] = useState("waiting"); // "waiting" | "ready" | "failed"
   const range = useRef({ inSec, slotSec });
 
@@ -35,7 +38,6 @@ function useWindowPlayer(videoRef, held, inSec, slotSec) {
   }, [inSec, slotSec]);
 
   useEffect(() => {
-    const video = videoRef.current;
     if (!video || !held || !held.type || !video.canPlayType(held.type)) return undefined;
     const url = URL.createObjectURL(held);
     let loaded = false;
@@ -67,11 +69,11 @@ function useWindowPlayer(videoRef, held, inSec, slotSec) {
         video.currentTime = start;
       }
     };
-    video.muted = true; // the attribute alone is not always reflected; play() needs it muted
     video.addEventListener("loadeddata", onLoaded);
     video.addEventListener("error", fail);
     video.addEventListener("timeupdate", onTime);
-    video.src = url;
+    // React sets the `muted` property from the prop, which muted play() needs.
+    video.setAttribute("src", url);
     return () => {
       clearTimeout(timer);
       video.removeEventListener("loadeddata", onLoaded);
@@ -80,38 +82,45 @@ function useWindowPlayer(videoRef, held, inSec, slotSec) {
       stop();
       URL.revokeObjectURL(url);
     };
-  }, [videoRef, held]);
+  }, [video, held]);
 
-  // A new in-point: jump the player there.
+  // A new in-point: jump the player there, at most once a frame while dragging.
   useEffect(() => {
-    const video = videoRef.current;
-    if (status === "ready" && video) video.currentTime = inSec;
-  }, [videoRef, status, inSec]);
+    if (status !== "ready" || !video) return undefined;
+    const frame = requestAnimationFrame(() => {
+      video.currentTime = inSec;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [video, status, inSec]);
 
   return status === "ready";
 }
 
-/** Width of an element, kept current with ResizeObserver. */
-function useWidth(ref, initial) {
+/** Width of `el` (a callback ref in state), kept current with ResizeObserver. */
+function useWidth(el, initial) {
   const [width, setWidth] = useState(initial);
   useEffect(() => {
-    const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return undefined;
     const observer = new ResizeObserver(([entry]) => {
       if (entry.contentRect.width > 0) setWidth(entry.contentRect.width);
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [ref]);
+  }, [el]);
   return width;
 }
 
-/** The clip's frames laid end to end at `pxPerSec`. Neutral boxes while the strip is missing. */
+/**
+ * The clip's frames laid end to end at `pxPerSec`. Tile i is centred on
+ * i * interval (as tileAt rounds), so it spans half a tile either side.
+ * Neutral boxes, one per second from 0, while the strip is missing.
+ */
 function StripTiles({ strip, pxPerSec, clipSec }) {
   return useMemo(() => {
     const source = strip ?? PLAIN_TILES;
     const tilePx = source.interval * pxPerSec;
     const count = strip ? strip.count : Math.max(1, Math.ceil(clipSec / source.interval));
+    const shift = strip ? tilePx / 2 : 0;
     const tiles = [];
     for (let i = 0; i < count; i += 1) {
       const style = strip
@@ -120,7 +129,7 @@ function StripTiles({ strip, pxPerSec, clipSec }) {
       tiles.push(
         <Box
           key={i}
-          style={{ left: i * tilePx, width: tilePx, ...style }}
+          style={{ left: i * tilePx - shift, width: tilePx, ...style }}
           sx={{
             position: "absolute",
             top: 0,
@@ -154,7 +163,7 @@ function StripTiles({ strip, pxPerSec, clipSec }) {
  */
 export default function TrimSheet({ file, held, slotSec, initialIn, number, onCancel, onApply }) {
   const theme = useTheme();
-  const narrow = useMediaQuery(theme.breakpoints.down("md"));
+  const narrow = useMediaQuery(theme.breakpoints.down("md"), { noSsr: true });
   const clipSec = file.durationSec;
   const trimmable = canTrim(clipSec, slotSec);
   const [inSec, setInSec] = useState(() => inFromOffset(initialIn, 1, clipSec, slotSec));
@@ -162,26 +171,27 @@ export default function TrimSheet({ file, held, slotSec, initialIn, number, onCa
   const value = useStrip(file.fileId);
   const strip = isStrip(value) && value.interval > 0 ? value : null;
 
-  const viewRef = useRef(null);
-  const viewW = useWidth(viewRef, DEFAULT_VIEW_WIDTH);
+  const [viewEl, setViewEl] = useState(null);
+  const viewW = useWidth(viewEl, DEFAULT_VIEW_WIDTH);
   const pxPerSec = trimScale(strip ?? PLAIN_TILES, slotSec, viewW);
   const winW = slotSec * pxPerSec;
   const winLeft = (viewW - winW) / 2;
   const stripX = trimmable ? winLeft - offsetFromIn(inSec, pxPerSec) : 0;
 
-  const videoRef = useRef(null);
-  const playing = useWindowPlayer(videoRef, held, inSec, slotSec);
+  const [videoEl, setVideoEl] = useState(null);
+  const playing = useWindowPlayer(videoEl, held, inSec, slotSec);
 
   const drag = useRef(null);
   const onPointerDown = (event) => {
     if (!trimmable) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    drag.current = { id: event.pointerId, x: event.clientX, offset: offsetFromIn(inSec, pxPerSec) };
+    drag.current = { id: event.pointerId, x: event.clientX, in: inSec };
   };
+  // From the in-point at pointer-down, at today's scale (it can change mid-drag when the strip loads).
   const onPointerMove = (event) => {
     const d = drag.current;
     if (!d || d.id !== event.pointerId) return;
-    setInSec(inFromOffset(d.offset - (event.clientX - d.x), pxPerSec, clipSec, slotSec));
+    setInSec(inFromOffset(offsetFromIn(d.in, pxPerSec) - (event.clientX - d.x), pxPerSec, clipSec, slotSec));
   };
   const endDrag = (event) => {
     if (drag.current && drag.current.id === event.pointerId) drag.current = null;
@@ -213,7 +223,7 @@ export default function TrimSheet({ file, held, slotSec, initialIn, number, onCa
             <FrameStage fileId={file.fileId} sec={inSec} number={number}>
               <Box
                 component="video"
-                ref={videoRef}
+                ref={setVideoEl}
                 muted
                 playsInline
                 loop
@@ -243,7 +253,7 @@ export default function TrimSheet({ file, held, slotSec, initialIn, number, onCa
           </Stack>
 
           <Box
-            ref={viewRef}
+            ref={setViewEl}
             role="slider"
             tabIndex={trimmable ? 0 : -1}
             aria-label="Start of the shot"
@@ -256,6 +266,7 @@ export default function TrimSheet({ file, held, slotSec, initialIn, number, onCa
             onPointerMove={onPointerMove}
             onPointerUp={endDrag}
             onPointerCancel={endDrag}
+            onLostPointerCapture={endDrag}
             onKeyDown={onKeyDown}
             sx={{
               position: "relative",

@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Box, ButtonBase, Typography } from "@mui/material";
 import ShotPicture from "./ShotPicture";
 import { shotLength } from "../../trim";
@@ -16,23 +16,26 @@ const label = {
   pointerEvents: "none",
 };
 
-/** The shots side by side, scrolling sideways. Tapping one selects it and brings it to the middle. */
+/**
+ * The shots side by side, scrolling sideways. The selected one is kept in the
+ * middle: after a tap, and after the selection moves on its own (Skip clamps it).
+ * Only the strip scrolls, never the page.
+ */
 export default function Filmstrip({ items, selected, onSelect }) {
   const scroller = useRef(null);
 
-  const pick = (index, event) => {
-    onSelect(index);
+  useEffect(() => {
     const box = scroller.current;
-    const tile = event.currentTarget;
+    const tile = box?.querySelector(`[data-index="${selected}"]`);
     if (box && tile) {
       box.scrollTo({ left: tile.offsetLeft - (box.clientWidth - tile.offsetWidth) / 2, behavior: "smooth" });
     }
-  };
+  }, [selected, items.length]);
 
   return (
     <Box
       ref={scroller}
-      role="listbox"
+      role="group"
       aria-label="Shots"
       sx={{
         position: "relative",
@@ -55,10 +58,10 @@ export default function Filmstrip({ items, selected, onSelect }) {
         return (
           <ButtonBase
             key={item.index}
-            role="option"
-            aria-selected={isSelected}
+            data-index={item.index}
+            aria-pressed={isSelected}
             aria-label={`Shot ${item.number}, ${shotLength(item.segment.durationSec)}${item.problem ? ", needs a fix" : ""}`}
-            onClick={(event) => pick(item.index, event)}
+            onClick={() => onSelect(item.index)}
             sx={{
               flexShrink: 0,
               display: "block",
