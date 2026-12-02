@@ -104,6 +104,7 @@ describe("initial state", () => {
       startSec: null,
       audioMode: "music",
       templateId: null,
+      variety: true,
     });
     expect(initialState.options).toEqual(DEFAULT_OPTIONS);
     expect(initialState.phase).toBe("loading");
@@ -419,8 +420,15 @@ describe("draftRequest", () => {
       pace: "medium",
       length: 30,
       audioMode: "music",
+      variety: true,
       seed: 42,
     });
+  });
+
+  it("omits variety when a template is chosen", () => {
+    const template = { id: "t1", name: "Reel", editList: editList([emptySeg(0, 1)]) };
+    const s = reducer(ready(), { type: "template/chosen", template });
+    expect(Object.keys(draftRequest(s, 1))).not.toContain("variety");
   });
 
   it("adds startSec only when set, and the template's edit list when one is chosen", () => {
@@ -499,6 +507,15 @@ describe("draft", () => {
     expect(draftStale(s)).toBe(false);
     s = reducer(s, { type: "options/changed", key: "audioMode", value: "silent" });
     expect(draftStale(s)).toBe(true);
+  });
+
+  it("toggling variety makes the draft stale; toggling back does not", () => {
+    let s = draftOf(ready(), [videoSeg("v1", 0, 2)]);
+    expect(draftStale(s)).toBe(false);
+    s = reducer(s, { type: "options/changed", key: "variety", value: false });
+    expect(draftStale(s)).toBe(true);
+    s = reducer(s, { type: "options/changed", key: "variety", value: true });
+    expect(draftStale(s)).toBe(false);
   });
 
   it("a new song makes the draft stale once it has replaced the old one", () => {

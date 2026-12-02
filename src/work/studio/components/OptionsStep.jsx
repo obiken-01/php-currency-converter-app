@@ -17,7 +17,7 @@ import {
 } from "@mui/material";
 import StepCard from "./StepCard";
 import SongPicker from "./SongPicker";
-import { ASPECTS, AUDIO_MODES, LENGTHS, PACES, canMakeDraft, inputsReady, musicFile } from "../studioState";
+import { ASPECTS, AUDIO_MODES, LENGTHS, PACES, VARIETY, canMakeDraft, inputsReady, musicFile } from "../studioState";
 import { totalDuration } from "../slotEdits";
 
 /** The song the picker shows: once it is analysed, with a waveform (an older service sends none). */
@@ -29,7 +29,7 @@ function pickerSong(state) {
   return { fileId: song.fileId, name: song.filename };
 }
 
-function Choice({ label, value, values, onChange, disabled }) {
+function Choice({ label, value, values, onChange, disabled, format }) {
   return (
     <Stack direction={{ xs: "column", sm: "row" }} spacing={{ xs: 0.5, sm: 2 }} alignItems={{ sm: "center" }}>
       <Typography variant="caption" color="text.secondary" sx={{ width: { sm: 72 }, flexShrink: 0, textTransform: "uppercase", letterSpacing: "0.06em" }}>
@@ -48,7 +48,7 @@ function Choice({ label, value, values, onChange, disabled }) {
       >
         {values.map((v) => (
           <ToggleButton key={String(v)} value={v} sx={{ px: 1.5 }}>
-            {String(v)}
+            {format ? format(v) : String(v)}
           </ToggleButton>
         ))}
       </ToggleButtonGroup>
@@ -97,6 +97,14 @@ export default function OptionsStep({ state, templates, localFile, actions }) {
         <Choice label="Pace" value={options.pace} values={PACES} disabled={!enabled} onChange={(v) => actions.setOption("pace", v)} />
         <Choice label="Length" value={options.length} values={LENGTHS} disabled={!enabled} onChange={(v) => actions.setOption("length", v)} />
         <Choice label="Audio" value={options.audioMode} values={AUDIO_MODES} disabled={!enabled} onChange={(v) => actions.setOption("audioMode", v)} />
+        <Choice
+          label="Variety"
+          value={options.variety}
+          values={VARIETY}
+          format={(v) => (v ? "on" : "off")}
+          disabled={!enabled || Boolean(options.templateId)}
+          onChange={(v) => actions.setOption("variety", v)}
+        />
 
         {picker && (
           <Box sx={{ pt: 1 }}>

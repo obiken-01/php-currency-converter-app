@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   Box,
@@ -14,9 +14,50 @@ import {
 } from "@mui/material";
 import StepCard from "./StepCard";
 import { slotProblems } from "../slotEdits";
+import { studioApi } from "../studioApi";
 import { canRender, filesById, problemSummary, renderLine, ttlLine } from "../studioState";
 
-function JobStatus({ job, retryDisabled, onRetry, onCheckAgain, onDownload, downloading }) {
+/** "9:16" -> "9 / 16"; anything else falls back to a portrait box. */
+function aspectRatio(aspect) {
+  const m = /^(\d+):(\d+)$/.exec(aspect ?? "");
+  return m ? `${m[1]} / ${m[2]}` : "9 / 16";
+}
+
+/** Plays the rendered edit. One link per job; a failed load fetches a fresh one, once. Keyed by job. */
+function Preview({ jobId, aspect }) {
+  const [src, setSrc] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    studioApi
+      .previewLink(jobId)
+      .then((url) => live && setSrc(url))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [jobId, attempt]);
+
+  if (!src) return null;
+  return (
+    <Box sx={{ display: "flex", justifyContent: "center" }}>
+      <Box
+        component="video"
+        key={src}
+        src={src}
+        controls
+        playsInline
+        preload="metadata"
+        aria-label="Preview of the rendered video"
+        onError={() => setAttempt((n) => (n === 0 ? 1 : n))}
+        sx={{ aspectRatio: aspectRatio(aspect), maxHeight: "60vh", maxWidth: "100%", bgcolor: "common.black", borderRadius: 1 }}
+      />
+    </Box>
+  );
+}
+
+function JobStatus({ aspect, job, retryDisabled, onRetry, onCheckAgain, onDownload, downloading }) {
   if (!job) return null;
   const retry = (
     <Button color="inherit" size="small" onClick={onRetry} disabled={retryDisabled}>
@@ -60,6 +101,7 @@ function JobStatus({ job, retryDisabled, onRetry, onCheckAgain, onDownload, down
           {job.pollError}
         </Alert>
       )}
+      {job.status === "done" && <Preview key={job.jobId} jobId={job.jobId} aspect={aspect} />}
       {job.status === "done" && (
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ sm: "center" }}>
           <Typography variant="body2" color="primary.main" fontWeight={700}>
@@ -154,6 +196,7 @@ export default function RenderStep({ state, job, downloading, actions }) {
         {state.renderError && <Alert severity="error">{state.renderError}</Alert>}
 
         <JobStatus
+          aspect={state.draft?.editList?.project?.aspect ?? state.options.aspect}
           job={job}
           retryDisabled={!allowed}
           onRetry={actions.render}
