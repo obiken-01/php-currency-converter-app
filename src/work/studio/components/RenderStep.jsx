@@ -23,7 +23,7 @@ function aspectRatio(aspect) {
   return m ? `${m[1]} / ${m[2]}` : "9 / 16";
 }
 
-/** Plays the rendered edit. One link per job; a failed load fetches a fresh one, once. Keyed by job. */
+/** Plays the rendered edit. One link per job; a failed load fetches a fresh one, once; if that fails too the player hides. Keyed by job. */
 function Preview({ jobId, aspect }) {
   const [src, setSrc] = useState(null);
   const [attempt, setAttempt] = useState(0);
@@ -33,7 +33,7 @@ function Preview({ jobId, aspect }) {
     studioApi
       .previewLink(jobId)
       .then((url) => live && setSrc(url))
-      .catch(() => {});
+      .catch(() => live && setSrc(null));
     return () => {
       live = false;
     };
@@ -50,7 +50,7 @@ function Preview({ jobId, aspect }) {
         playsInline
         preload="metadata"
         aria-label="Preview of the rendered video"
-        onError={() => setAttempt((n) => (n === 0 ? 1 : n))}
+        onError={() => (attempt === 0 ? setAttempt(1) : setSrc(null))}
         sx={{ aspectRatio: aspectRatio(aspect), maxHeight: "60vh", maxWidth: "100%", bgcolor: "common.black", borderRadius: 1 }}
       />
     </Box>
