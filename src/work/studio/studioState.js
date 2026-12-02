@@ -10,12 +10,14 @@ export const DEFAULT_OPTIONS = {
   startSec: null,
   audioMode: "music",
   templateId: null,
+  variety: true,
 };
 
 export const ASPECTS = ["9:16", "16:9", "4:5"];
 export const PACES = ["calm", "medium", "fast"];
 export const LENGTHS = [15, 30, 60, "all"];
 export const AUDIO_MODES = ["music", "silent"];
+export const VARIETY = [true, false];
 
 export const MAX_PARALLEL_UPLOADS = 2;
 export const INTERRUPTED_HINT = "Choose this file again to resume.";
@@ -300,7 +302,7 @@ export function requestStart(state) {
 }
 
 export function draftRequest(state, seed) {
-  const { aspect, pace, length, audioMode, templateId } = state.options;
+  const { aspect, pace, length, audioMode, templateId, variety } = state.options;
   const request = {
     fileIds: visualFiles(state).map((f) => f.fileId),
     musicFileId: musicFile(state)?.fileId,
@@ -313,6 +315,7 @@ export function draftRequest(state, seed) {
   const start = requestStart(state);
   if (start !== null) request.startSec = start;
   if (templateId && state.templateList) request.template = state.templateList;
+  else request.variety = variety;
   return request;
 }
 
@@ -325,7 +328,8 @@ export function draftStale(state) {
     req.aspect !== state.options.aspect ||
     req.audioMode !== state.options.audioMode ||
     (req.startSec ?? null) !== requestStart(state) ||
-    req.musicFileId !== musicFile(state)?.fileId
+    req.musicFileId !== musicFile(state)?.fileId ||
+    (!state.options.templateId && (req.variety ?? false) !== state.options.variety)
   );
 }
 

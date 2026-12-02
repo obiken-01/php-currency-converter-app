@@ -106,6 +106,14 @@ describe("download link", () => {
   });
 });
 
+describe("preview link", () => {
+  it("posts to preview-link and is absolute", async () => {
+    spies.post.mockImplementation(() => ok({ url: "/renders/j1/preview?token=t", expiresInSec: 3600 }));
+    expect(await studioApi.previewLink("j1")).toBe(`${STUDIO_URL}/renders/j1/preview?token=t`);
+    expect(last("post")).toBe("/renders/j1/preview-link");
+  });
+});
+
 describe("error helpers", () => {
   it("errorMessage prefers the service message", () => {
     expect(errorMessage({ response: { data: { message: "Studio is private." } } })).toBe("Studio is private.");

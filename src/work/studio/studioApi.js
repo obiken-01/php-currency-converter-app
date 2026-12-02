@@ -196,6 +196,11 @@ export const studioApi = {
       .post(`/renders/${jobId}/download-link`, undefined, { timeout: FAST })
       .then(data)
       .then((link) => STUDIO_URL + link.url),
+  previewLink: (jobId) =>
+    studioHttp
+      .post(`/renders/${jobId}/preview-link`, undefined, { timeout: FAST })
+      .then(data)
+      .then((link) => STUDIO_URL + link.url),
   strip: (fileId) =>
     studioHttp
       .get(`/files/${fileId}/strip`, { responseType: "blob", timeout: SLOW })
