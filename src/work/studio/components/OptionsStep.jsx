@@ -17,7 +17,7 @@ import {
 } from "@mui/material";
 import StepCard from "./StepCard";
 import SongPicker from "./SongPicker";
-import { ASPECTS, AUDIO_MODES, LENGTHS, PACES, VARIETY, canMakeDraft, inputsReady, musicFile } from "../studioState";
+import { ASPECTS, AUDIO_MODES, LENGTHS, LOGO, PACES, VARIETY, canMakeDraft, inputsReady, musicFile } from "../studioState";
 import { totalDuration } from "../slotEdits";
 
 /** The song the picker shows: once it is analysed, with a waveform (an older service sends none). */
@@ -104,6 +104,14 @@ export default function OptionsStep({ state, templates, localFile, actions }) {
           format={(v) => (v ? "on" : "off")}
           disabled={!enabled || Boolean(options.templateId)}
           onChange={(v) => actions.setOption("variety", v)}
+        />
+        <Choice
+          label="Logo"
+          value={options.logo}
+          values={LOGO}
+          format={(v) => (v ? "on" : "off")}
+          disabled={!enabled}
+          onChange={(v) => actions.setOption("logo", v)}
         />
 
         {picker && (

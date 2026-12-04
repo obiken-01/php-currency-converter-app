@@ -11,6 +11,7 @@ export const DEFAULT_OPTIONS = {
   audioMode: "music",
   templateId: null,
   variety: true,
+  logo: true,
 };
 
 export const ASPECTS = ["9:16", "16:9", "4:5"];
@@ -18,6 +19,7 @@ export const PACES = ["calm", "medium", "fast"];
 export const LENGTHS = [15, 30, 60, "all"];
 export const AUDIO_MODES = ["music", "silent"];
 export const VARIETY = [true, false];
+export const LOGO = [true, false];
 
 export const MAX_PARALLEL_UPLOADS = 2;
 export const INTERRUPTED_HINT = "Choose this file again to resume.";
@@ -317,6 +319,11 @@ export function draftRequest(state, seed) {
   if (templateId && state.templateList) request.template = state.templateList;
   else request.variety = variety;
   return request;
+}
+
+/** The edit list as posted to the render: the draft's, with the logo chosen now (not a draft setting). */
+export function renderPayload(state) {
+  return { ...state.draft.editList, logo: state.options.logo };
 }
 
 /** The draft no longer matches the shape, audio or song: a new draft is needed. */

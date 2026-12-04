@@ -36,6 +36,7 @@ import {
   uploadsRunning,
   leaveGuard,
   problemText,
+  renderPayload,
   pollOnVisible,
   KEEP_OPEN,
 } from "./studioState";
@@ -105,6 +106,7 @@ describe("initial state", () => {
       audioMode: "music",
       templateId: null,
       variety: true,
+      logo: true,
     });
     expect(initialState.options).toEqual(DEFAULT_OPTIONS);
     expect(initialState.phase).toBe("loading");
@@ -516,6 +518,24 @@ describe("draft", () => {
     expect(draftStale(s)).toBe(true);
     s = reducer(s, { type: "options/changed", key: "variety", value: true });
     expect(draftStale(s)).toBe(false);
+  });
+
+  it("toggling the logo never makes the draft stale", () => {
+    let s = draftOf(ready(), [videoSeg("v1", 0, 2)]);
+    s = reducer(s, { type: "options/changed", key: "logo", value: false });
+    expect(draftStale(s)).toBe(false);
+    expect(draftRequest(s, 1)).not.toHaveProperty("logo");
+  });
+
+  it("renderPayload sets logo from the option and keeps the edit list", () => {
+    let s = draftOf(ready(), [videoSeg("v1", 0, 2)]);
+    s = { ...s, draft: { ...s.draft, editList: { ...s.draft.editList, logo: false } } };
+    const on = renderPayload(s);
+    expect(on.logo).toBe(true);
+    expect(on.timeline).toBe(s.draft.editList.timeline);
+    s = reducer(s, { type: "options/changed", key: "logo", value: false });
+    expect(renderPayload(s).logo).toBe(false);
+    expect(s.draft.editList.logo).toBe(false);
   });
 
   it("a new song makes the draft stale once it has replaced the old one", () => {
