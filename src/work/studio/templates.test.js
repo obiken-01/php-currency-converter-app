@@ -41,6 +41,10 @@ afterEach(() => {
 });
 
 describe("toTemplate", () => {
+  it("never stores the logo flag", () => {
+    expect(toTemplate({ ...DRAFT, logo: true }, "x").editList).not.toHaveProperty("logo");
+  });
+
   it("strips sources and keeps timings", () => {
     const t = toTemplate(DRAFT, "Fast 4s");
     expect(t.editList.timeline).toEqual([

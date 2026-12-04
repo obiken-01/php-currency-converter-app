@@ -18,6 +18,7 @@ import {
   leaveGuard,
   planPick,
   pollOnVisible,
+  renderPayload,
   projectSnapshot,
   reducer,
   songSwap,
@@ -448,7 +449,7 @@ export function useStudio() {
   function startRender() {
     if (!state.draft) return;
     dispatch({ type: "render/started" });
-    studioApi.createRender(state.draft.editList).then(
+    studioApi.createRender(renderPayload(state)).then(
       (result) => send({ type: "render/created", jobId: result.jobId }),
       (error) => {
         send({ type: "render/failed", message: errorMessage(error) });
