@@ -58,3 +58,17 @@ export const linkedItemOf = (log) =>
   log?.workItemId
     ? { publicId: log.workItemId, title: linkedItemTitle(log) }
     : null;
+
+// In Progress first, then To Do: what you are most likely logging time against.
+const PICKER_RANK = { InProgress: 0, Todo: 1 };
+
+/**
+ * Orders the task picker's options: In Progress, then To Do, then everything
+ * else. The API ignores the `statuses` filter, so Done tasks come back mixed
+ * in with open ones; this pushes them down instead of trusting the server.
+ * Stable, so each group keeps the server's order (most recently updated first).
+ */
+export const sortForPicker = (items = []) =>
+  [...items].sort(
+    (a, b) => (PICKER_RANK[a?.status] ?? 2) - (PICKER_RANK[b?.status] ?? 2)
+  );
