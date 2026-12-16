@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assigneeOf, linkedItemOf, linkedItemTitle, toWorkItemDto } from "./workItem";
+import { assigneeOf, linkedItemOf, linkedItemTitle, sortForPicker, toWorkItemDto } from "./workItem";
 
 /**
  * These two helpers exist because the app and the API disagreed about the shape
@@ -96,5 +96,25 @@ describe("linkedItemOf", () => {
   it("keeps the link visible when the title is missing", () => {
     expect(linkedItemOf({ workItemId: "abc" }).title).toBe("(unknown task)");
     expect(linkedItemTitle({ workItemId: "abc", workItemTitle: null })).toBe("(unknown task)");
+  });
+});
+
+describe("sortForPicker", () => {
+  const t = (id, status) => ({ publicId: id, status });
+
+  it("puts In Progress, then To Do, above everything else, keeping server order within each group", () => {
+    const items = [
+      t("a", "Done"), t("b", "Todo"), t("c", "InProgress"),
+      t("d", "Backlog"), t("e", "InProgress"), t("f", "Todo"), t("g", "Done"),
+    ];
+    expect(sortForPicker(items).map((i) => i.publicId))
+      .toEqual(["c", "e", "b", "f", "a", "d", "g"]);
+  });
+
+  it("does not mutate its input and tolerates nothing", () => {
+    const items = [t("a", "Done"), t("b", "Todo")];
+    sortForPicker(items);
+    expect(items.map((i) => i.publicId)).toEqual(["a", "b"]);
+    expect(sortForPicker()).toEqual([]);
   });
 });
