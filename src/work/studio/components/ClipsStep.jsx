@@ -6,8 +6,8 @@ import { CSS } from "@dnd-kit/utilities";
 import StepCard from "./StepCard";
 import Choice from "./Choice";
 import ShotPicture from "./editor/ShotPicture";
-import { formatTime, totalDuration } from "../slotEdits";
-import { ASPECTS, LOGO, OUTROS, OUTRO_LABELS, clipRows, joinedList } from "../studioState";
+import { formatTime } from "../slotEdits";
+import { ASPECTS, LOGO, OUTROS, OUTRO_AT, OUTRO_LABELS, clipRows, joinedDuration, joinedList } from "../studioState";
 
 function ClipRow({ file, used, onUse }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: file.fileId });
@@ -77,7 +77,7 @@ export default function ClipsStep({ state, actions }) {
           <>
             <Typography variant="body2" fontWeight={700}>
               {list
-                ? `${formatTime(totalDuration(list))} · ${list.timeline.length} ${list.timeline.length === 1 ? "video" : "videos"}`
+                ? `${formatTime(joinedDuration(list))} · ${list.timeline.length} ${list.timeline.length === 1 ? "video" : "videos"}`
                 : "No video chosen."}
             </Typography>
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
@@ -135,9 +135,21 @@ export default function ClipsStep({ state, actions }) {
           onChange={(v) => actions.setClips("outro", v)}
         />
         {clips.outro !== "off" && (
-          <Typography variant="caption" color="text.secondary">
-            Plays over the last 6 seconds of the finished video. The length and the sound stay the same.
-          </Typography>
+          <>
+            <Choice
+              label="Plays"
+              value={clips.outroAt}
+              values={OUTRO_AT}
+              format={(v) => (v === "after" ? "after the video" : "over the end")}
+              disabled={!enabled}
+              onChange={(v) => actions.setClips("outroAt", v)}
+            />
+            <Typography variant="caption" color="text.secondary">
+              {clips.outroAt === "after"
+                ? "Your video plays to the end, then its last frame freezes behind the outro. Adds 6 silent seconds."
+                : "Covers the last 6 seconds of the finished video. The length and the sound stay the same."}
+            </Typography>
+          </>
         )}
       </Stack>
     </StepCard>

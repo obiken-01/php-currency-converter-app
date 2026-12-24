@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CLIPS, arrangeClips, clipsEditList, nearestAspect } from "./clips";
-import { canRender, clipRows, clipsArriving, initialState, joinedList, outroProblem, reducer, renderPayload } from "./studioState";
+import { canRender, clipRows, clipsArriving, initialState, joinedDuration, joinedList, outroProblem, reducer, renderPayload } from "./studioState";
 
 const video = (fileId, extra = {}) => ({ fileId, kind: "video", filename: `${fileId}.mp4`, size: 1, durationSec: 10, width: 1080, height: 1920, ...extra });
 const load = (files) => {
@@ -83,6 +83,19 @@ describe("join clips on the page", () => {
     expect(outroProblem(s)).toMatch(/add another clip/);
     expect(canRender(s, null)).toBe(false);
     expect(canRender(run(s, { type: "clips/changed", key: "outro", value: "off" }), null)).toBe(true);
+  });
+
+  it("plays the outro after the video, whatever its length", () => {
+    const s = load([video("a", { durationSec: 5 })]);
+    expect(renderPayload(s)).not.toHaveProperty("outroAt");
+    const after = run(s, { type: "clips/changed", key: "outroAt", value: "after" });
+    expect(renderPayload(after).outroAt).toBe("after");
+    expect(joinedDuration(joinedList(after))).toBe(11);
+    expect(outroProblem(after)).toBeNull();
+    expect(canRender(after, null)).toBe(true);
+    const off = run(after, { type: "clips/changed", key: "outro", value: "off" });
+    expect(renderPayload(off)).not.toHaveProperty("outroAt");
+    expect(joinedDuration(joinedList(off))).toBe(5);
   });
 
   it("waits for videos still uploading and for a running render", () => {

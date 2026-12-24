@@ -32,7 +32,8 @@ A switch at the top picks the mode. **Music edit** has four steps:
    and the uploads after the service's time limit.
 
 **Join clips** needs no song: upload one or more videos, arrange or untick them, and render. Every
-video plays in full with its own sound (or muted), and the outro plays over the last 6 seconds.
+video plays in full with its own sound (or muted), and the outro plays over the last 6 seconds or,
+if chosen, after the video ends.
 The shape follows the first video, and videos of another shape get black bars instead of a crop.
 It needs a render service that knows `audioMode: "clips"`, so deploy studio-render first.
 
