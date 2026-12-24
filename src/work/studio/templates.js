@@ -14,7 +14,7 @@ function newId() {
 
 /** Strip every segment to an empty slot and rebase the music so the cut starts at 0. */
 export function toTemplate(editList, name) {
-  const { logo: _logo, ...rest } = editList;
+  const { logo: _logo, outro: _outro, ...rest } = editList;
   const total = totalDuration(editList);
   const offset = editList.music.startSec;
   const music = {

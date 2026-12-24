@@ -15,7 +15,7 @@ import {
 import StepCard from "./StepCard";
 import { slotProblems } from "../slotEdits";
 import { studioApi } from "../studioApi";
-import { canRender, filesById, problemSummary, renderLine, ttlLine } from "../studioState";
+import { canRender, filesById, outroProblem, problemSummary, renderLine, ttlLine } from "../studioState";
 
 /** "9:16" -> "9 / 16"; anything else falls back to a portrait box. */
 function aspectRatio(aspect) {
@@ -148,6 +148,7 @@ export default function RenderStep({ state, job, downloading, actions }) {
   const enabled = Boolean(state.draft || job);
   const problems = state.draft ? slotProblems(state.draft.editList, filesById(state)) : [];
   const summary = problemSummary(problems);
+  const outroWarning = outroProblem(state);
   const allowed = canRender(state, job);
   const { clearing } = state;
 
@@ -180,6 +181,7 @@ export default function RenderStep({ state, job, downloading, actions }) {
           </Typography>
         )}
         {summary && <Alert severity="warning">{summary}</Alert>}
+        {outroWarning && <Alert severity="warning">{outroWarning}</Alert>}
 
         <Box>
           <Button

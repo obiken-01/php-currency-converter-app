@@ -12,6 +12,7 @@ export const DEFAULT_OPTIONS = {
   templateId: null,
   variety: true,
   logo: true,
+  outro: "off",
 };
 
 export const ASPECTS = ["9:16", "16:9", "4:5"];
@@ -20,6 +21,9 @@ export const LENGTHS = [15, 30, 60, "all"];
 export const AUDIO_MODES = ["music", "silent"];
 export const VARIETY = [true, false];
 export const LOGO = [true, false];
+export const OUTROS = ["off", "footage", "card"];
+/** Every outro is this long and plays over the end of the video. */
+export const OUTRO_SEC = 6;
 
 export const MAX_PARALLEL_UPLOADS = 2;
 export const INTERRUPTED_HINT = "Choose this file again to resume.";
@@ -321,9 +325,18 @@ export function draftRequest(state, seed) {
   return request;
 }
 
-/** The edit list as posted to the render: the draft's, with the logo chosen now (not a draft setting). */
+/** The edit list as posted to the render: the draft's, with the logo and outro chosen now (not draft settings). */
 export function renderPayload(state) {
-  return { ...state.draft.editList, logo: state.options.logo };
+  const { logo, outro } = state.options;
+  // "off" is left out: a render service from before the outro refuses unknown fields.
+  return { ...state.draft.editList, logo, ...(outro !== "off" && { outro }) };
+}
+
+/** Why the chosen outro cannot be used with this draft, or null. */
+export function outroProblem(state) {
+  if (!state.draft || state.options.outro === "off") return null;
+  if (totalDuration(state.draft.editList) >= OUTRO_SEC - 0.001) return null;
+  return `The outro is ${OUTRO_SEC} seconds, longer than this video. Turn it off or make a longer draft.`;
 }
 
 /** The draft no longer matches the shape, audio or song: a new draft is needed. */
@@ -362,6 +375,7 @@ export const jobActive = (view) => Boolean(view && ACTIVE.includes(view.status))
 export function canRender(state, view) {
   if (!state.draft || state.rendering || state.clearing || draftStale(state)) return false;
   if (jobActive(view ?? (state.job ? jobView(state.job, null, null) : null))) return false;
+  if (outroProblem(state)) return false;
   return slotProblems(state.draft.editList, filesById(state)).length === 0;
 }
 

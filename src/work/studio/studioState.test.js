@@ -17,6 +17,7 @@ import {
   jobView,
   musicFile,
   musicRow,
+  outroProblem,
   planPick,
   problemSummary,
   projectSnapshot,
@@ -107,6 +108,7 @@ describe("initial state", () => {
       templateId: null,
       variety: true,
       logo: true,
+      outro: "off",
     });
     expect(initialState.options).toEqual(DEFAULT_OPTIONS);
     expect(initialState.phase).toBe("loading");
@@ -536,6 +538,26 @@ describe("draft", () => {
     s = reducer(s, { type: "options/changed", key: "logo", value: false });
     expect(renderPayload(s).logo).toBe(false);
     expect(s.draft.editList.logo).toBe(false);
+  });
+
+  it("the outro is a render setting: sent only when on, never a draft setting", () => {
+    let s = draftOf(ready(), [videoSeg("v1", 0, 8)]);
+    expect(renderPayload(s)).not.toHaveProperty("outro");
+    s = reducer(s, { type: "options/changed", key: "outro", value: "footage" });
+    expect(renderPayload(s).outro).toBe("footage");
+    expect(draftStale(s)).toBe(false);
+    expect(draftRequest(s, 1)).not.toHaveProperty("outro");
+  });
+
+  it("an outro longer than the video blocks the render until it is turned off", () => {
+    let s = draftOf(ready(), [videoSeg("v1", 0, 2)]);
+    expect(outroProblem(s)).toBeNull();
+    expect(canRender(s, null)).toBe(true);
+    s = reducer(s, { type: "options/changed", key: "outro", value: "card" });
+    expect(outroProblem(s)).toContain("6 seconds");
+    expect(canRender(s, null)).toBe(false);
+    s = reducer(s, { type: "options/changed", key: "outro", value: "off" });
+    expect(canRender(s, null)).toBe(true);
   });
 
   it("a new song makes the draft stale once it has replaced the old one", () => {

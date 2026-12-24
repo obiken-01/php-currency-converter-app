@@ -17,7 +17,7 @@ import {
 } from "@mui/material";
 import StepCard from "./StepCard";
 import SongPicker from "./SongPicker";
-import { ASPECTS, AUDIO_MODES, LENGTHS, LOGO, PACES, VARIETY, canMakeDraft, inputsReady, musicFile } from "../studioState";
+import { ASPECTS, AUDIO_MODES, LENGTHS, LOGO, OUTROS, PACES, VARIETY, canMakeDraft, inputsReady, musicFile } from "../studioState";
 import { totalDuration } from "../slotEdits";
 
 /** The song the picker shows: once it is analysed, with a waveform (an older service sends none). */
@@ -28,6 +28,8 @@ function pickerSong(state) {
   if (!a.peaks?.length || !(a.durationSec > 0)) return null;
   return { fileId: song.fileId, name: song.filename };
 }
+
+const OUTRO_LABELS = { off: "off", footage: "over footage", card: "blue card" };
 
 function Choice({ label, value, values, onChange, disabled, format }) {
   return (
@@ -113,6 +115,19 @@ export default function OptionsStep({ state, templates, localFile, actions }) {
           disabled={!enabled}
           onChange={(v) => actions.setOption("logo", v)}
         />
+        <Choice
+          label="Outro"
+          value={options.outro}
+          values={OUTROS}
+          format={(v) => OUTRO_LABELS[v]}
+          disabled={!enabled}
+          onChange={(v) => actions.setOption("outro", v)}
+        />
+        {options.outro !== "off" && (
+          <Typography variant="caption" color="text.secondary">
+            Plays over the last 6 seconds. The video length stays the same.
+          </Typography>
+        )}
 
         {picker && (
           <Box sx={{ pt: 1 }}>
