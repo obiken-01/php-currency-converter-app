@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import {
   Alert, Box, Button, Link, List, ListItemButton, ListItemText, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from "@mui/material";
@@ -6,17 +6,22 @@ import ToolCard from "../common/ToolCard";
 import useOnlineStatus from "../../hooks/useOnlineStatus";
 import { formatDateTime, parseDateOnly } from "../../work/utils/dates";
 import {
-  bestWindow, fetchForecast, formatHour, loadMaxGust, loadSaved, localNow, saveForecast, saveMaxGust, searchPlaces, skyText, toHours, verdict,
+  MY_LOCATION, bestWindow, fetchForecast, formatHour, loadMaxGust, loadSaved, localNow, saveForecast, saveMaxGust, searchPlaces,
+  skyText, toHours, verdict, withName,
 } from "./forecast";
+
+// The map library is only fetched when someone opens the map.
+const MapPicker = lazy(() => import("./MapPicker"));
 
 const VERDICT_COLOR = { fly: "primary.main", wind: "warning.main", rain: "info.main", storm: "error.main" };
 const kmh = (value) => (Number.isFinite(value) ? `${Math.round(value)} km/h` : "---");
 
-function PlacePicker({ onPick, onCancel }) {
+function PlacePicker({ start, onPick, onCancel }) {
   const [query, setQuery] = useState("");
   const [places, setPlaces] = useState(null);
   const [message, setMessage] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [map, setMap] = useState(false);
 
   const search = async (e) => {
     e.preventDefault();
@@ -37,7 +42,7 @@ function PlacePicker({ onPick, onCancel }) {
     setBusy(true);
     setMessage(null);
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => onPick({ name: "My location", latitude: coords.latitude, longitude: coords.longitude }),
+      ({ coords }) => onPick({ name: MY_LOCATION, latitude: coords.latitude, longitude: coords.longitude }),
       () => {
         setBusy(false);
         setMessage("Couldn't get your location. Search for a town instead.");
@@ -60,10 +65,16 @@ function PlacePicker({ onPick, onCancel }) {
         </List>
       )}
       {message && <Alert severity="warning">{message}</Alert>}
-      <Stack direction="row" spacing={1}>
+      <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
         {"geolocation" in navigator && <Button onClick={locate} disabled={busy}>Use my location</Button>}
+        <Button onClick={() => setMap(!map)} aria-expanded={map}>{map ? "Hide map" : "Pick on map"}</Button>
         {onCancel && <Button color="inherit" onClick={onCancel}>Cancel</Button>}
       </Stack>
+      {map && (
+        <Suspense fallback={<Typography variant="body2" color="text.secondary">loading map…</Typography>}>
+          <MapPicker start={start} onPick={onPick} />
+        </Suspense>
+      )}
     </Stack>
   );
 }
@@ -138,10 +149,10 @@ export default function WeatherPage() {
   useEffect(() => {
     if (!place) return;
     let live = true;
-    fetchForecast(place)
-      .then((data) => {
+    Promise.all([fetchForecast(place), withName(place)])
+      .then(([data, named]) => {
         if (!live) return;
-        const next = { place, fetchedAt: Date.now(), data };
+        const next = { place: named, fetchedAt: Date.now(), data };
         saveForecast(next);
         setSaved(next);
         setFailed(false);
@@ -164,6 +175,8 @@ export default function WeatherPage() {
 
   // A saved forecast for another town must not pass for this one.
   const forecast = saved && place && saved.place.latitude === place.latitude && saved.place.longitude === place.longitude ? saved : null;
+  // The saved copy may have learned the town's name since it was picked.
+  const shownPlace = forecast?.place ?? place;
 
   return (
     <ToolCard
@@ -171,10 +184,18 @@ export default function WeatherPage() {
       action={place && !choosing && <Button size="small" onClick={() => setChoosing(true)}>Change place</Button>}
     >
       {!place || choosing ? (
-        <PlacePicker onPick={pick} onCancel={place ? () => setChoosing(false) : undefined} />
+        <PlacePicker start={place} onPick={pick} onCancel={place ? () => setChoosing(false) : undefined} />
       ) : (
         <>
-          <Typography fontWeight={700}>{place.name}</Typography>
+          <Box>
+            <Typography fontWeight={700}>{shownPlace.name}</Typography>
+            {shownPlace.from && (
+              <Typography variant="caption" color="text.secondary">
+                {shownPlace.from}. Place name ©{" "}
+                <Link href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</Link>.
+              </Typography>
+            )}
+          </Box>
           {failed && (forecast
             ? <Alert severity="info">Can&apos;t get a new forecast. This one is from {formatDateTime(forecast.fetchedAt)}.</Alert>
             : <Alert severity="warning">Can&apos;t get the forecast. Check your connection.</Alert>)}
