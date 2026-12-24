@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bestWindow, fetchForecast, formatHour, localNow, skyText, toHours, verdict } from "./forecast";
+import { MY_LOCATION, addressName, bestWindow, fetchForecast, formatHour, localNow, skyText, toHours, verdict, withName } from "./forecast";
 
 const calm = { code: 1, rainChance: 5, rain: 0, gust: 12, daylight: true };
 const at = (h, change) => ({ ...calm, time: `2026-12-24T${h}:00`, end: `2026-12-24T${String(+h + 1).padStart(2, "0")}:00`, ...change });
@@ -47,6 +47,40 @@ describe("bestWindow", () => {
   it("is null when nothing is good", () => {
     expect(bestWindow([at("06", { code: 95 })], 30)).toBeNull();
     expect(bestWindow([], 30)).toBeNull();
+  });
+});
+
+describe("the name of the current location", () => {
+  const here = { name: MY_LOCATION, latitude: 14.598765, longitude: 120.981234 };
+  const answer = (body, ok = true) => {
+    const fetch = vi.fn(async () => ({ ok, json: async () => body }));
+    vi.stubGlobal("fetch", fetch);
+    return fetch;
+  };
+
+  it("reads a town and its province", () => {
+    expect(addressName({ town: "Calapan", state: "Oriental Mindoro", country: "Philippines" })).toBe("Calapan, Oriental Mindoro");
+    expect(addressName({ city: "Manila", region: "Metro Manila" })).toBe("Manila, Metro Manila");
+    expect(addressName({ city: "Singapore", country: "Singapore" })).toBe("Singapore");
+    expect(addressName({ country: "Philippines" })).toBeNull();
+    expect(addressName(undefined)).toBeNull();
+  });
+  it("adds the name, sending only a rough position", async () => {
+    const fetch = answer({ address: { city: "Manila", region: "Metro Manila" } });
+    expect(await withName(here)).toEqual({ ...here, name: "Manila, Metro Manila", current: true });
+    expect(fetch.mock.calls[0][0]).toContain("lat=14.60&lon=120.98&");
+  });
+  it("keeps the place when there is no name to be had", async () => {
+    answer({ error: "Unable to geocode" });
+    expect(await withName(here)).toBe(here);
+    answer({}, false);
+    expect(await withName(here)).toBe(here);
+  });
+  it("asks nothing for a town that was searched", async () => {
+    const fetch = answer({});
+    const town = { ...here, name: "Manila" };
+    expect(await withName(town)).toBe(town);
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
 

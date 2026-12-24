@@ -22,7 +22,7 @@ browser; no sign-in and no change to the API.
 
 | Page | Folder | Notes |
 | --- | --- | --- |
-| `/weather` | `src/components/weather/` | Forecast from [Open-Meteo](https://open-meteo.com/), free for non-commercial use, no key. Sends a position rounded to about 1 km. The last forecast is kept for offline use. |
+| `/weather` | `src/components/weather/` | Forecast from [Open-Meteo](https://open-meteo.com/), free for non-commercial use, no key. Sends a position rounded to about 1 km. The current location's name comes from [OpenStreetMap's Nominatim](https://operations.osmfoundation.org/policies/nominatim/), once per pick. The last forecast is kept for offline use. |
 | `/notes` | `src/components/notes/` | Notes and checklists in `localStorage`. |
 | `/qr` | `src/components/qr/` | Makes codes with `uqr`, reads them with `jsqr`. |
 | `/pdf` | `src/components/scan/` | Straightens photos and writes a PDF on the device. Nothing is uploaded or kept. |

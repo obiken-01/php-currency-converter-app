@@ -6,7 +6,8 @@ import ToolCard from "../common/ToolCard";
 import useOnlineStatus from "../../hooks/useOnlineStatus";
 import { formatDateTime, parseDateOnly } from "../../work/utils/dates";
 import {
-  bestWindow, fetchForecast, formatHour, loadMaxGust, loadSaved, localNow, saveForecast, saveMaxGust, searchPlaces, skyText, toHours, verdict,
+  MY_LOCATION, bestWindow, fetchForecast, formatHour, loadMaxGust, loadSaved, localNow, saveForecast, saveMaxGust, searchPlaces,
+  skyText, toHours, verdict, withName,
 } from "./forecast";
 
 const VERDICT_COLOR = { fly: "primary.main", wind: "warning.main", rain: "info.main", storm: "error.main" };
@@ -37,7 +38,7 @@ function PlacePicker({ onPick, onCancel }) {
     setBusy(true);
     setMessage(null);
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => onPick({ name: "My location", latitude: coords.latitude, longitude: coords.longitude }),
+      ({ coords }) => onPick({ name: MY_LOCATION, latitude: coords.latitude, longitude: coords.longitude }),
       () => {
         setBusy(false);
         setMessage("Couldn't get your location. Search for a town instead.");
@@ -138,10 +139,10 @@ export default function WeatherPage() {
   useEffect(() => {
     if (!place) return;
     let live = true;
-    fetchForecast(place)
-      .then((data) => {
+    Promise.all([fetchForecast(place), withName(place)])
+      .then(([data, named]) => {
         if (!live) return;
-        const next = { place, fetchedAt: Date.now(), data };
+        const next = { place: named, fetchedAt: Date.now(), data };
         saveForecast(next);
         setSaved(next);
         setFailed(false);
@@ -164,6 +165,8 @@ export default function WeatherPage() {
 
   // A saved forecast for another town must not pass for this one.
   const forecast = saved && place && saved.place.latitude === place.latitude && saved.place.longitude === place.longitude ? saved : null;
+  // The saved copy may have learned the town's name since it was picked.
+  const shownPlace = forecast?.place ?? place;
 
   return (
     <ToolCard
@@ -174,7 +177,15 @@ export default function WeatherPage() {
         <PlacePicker onPick={pick} onCancel={place ? () => setChoosing(false) : undefined} />
       ) : (
         <>
-          <Typography fontWeight={700}>{place.name}</Typography>
+          <Box>
+            <Typography fontWeight={700}>{shownPlace.name}</Typography>
+            {shownPlace.current && (
+              <Typography variant="caption" color="text.secondary">
+                From your location. Place name ©{" "}
+                <Link href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</Link>.
+              </Typography>
+            )}
+          </Box>
           {failed && (forecast
             ? <Alert severity="info">Can&apos;t get a new forecast. This one is from {formatDateTime(forecast.fetchedAt)}.</Alert>
             : <Alert severity="warning">Can&apos;t get the forecast. Check your connection.</Alert>)}

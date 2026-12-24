@@ -7,6 +7,9 @@
  */
 const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
 const PLACES_URL = "https://geocoding-api.open-meteo.com/v1/search";
+// Open-Meteo can't turn a position into a name, so that one lookup goes to OpenStreetMap.
+// Its policy: at most one request a second, and credit on the page.
+const NAME_URL = "https://nominatim.openstreetmap.org/reverse";
 const SAVED_KEY = "ralphy-weather";
 const GUST_KEY = "ralphy-weather-max-gust";
 
@@ -15,8 +18,8 @@ export const DEFAULT_MAX_GUST = 30;
 const RAIN_CHANCE_LIMIT = 40;
 const RAIN_MM_LIMIT = 0.1;
 
-async function getJson(url, params) {
-  const resp = await fetch(`${url}?${new URLSearchParams(params)}`);
+async function getJson(url, params, options) {
+  const resp = await fetch(`${url}?${new URLSearchParams(params)}`, options);
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   return resp.json();
 }
@@ -33,6 +36,35 @@ export const fetchForecast = ({ latitude, longitude }) =>
     timezone: "auto",
     forecast_days: "4",
   });
+
+export const MY_LOCATION = "My location";
+
+/** "Town, Province" from an OpenStreetMap address, or null when it has no town. */
+export function addressName(address = {}) {
+  const town = address.city ?? address.town ?? address.municipality ?? address.village ?? address.county;
+  if (!town) return null;
+  const area = address.state ?? address.province ?? address.region ?? address.country;
+  return [...new Set([town, area])].filter(Boolean).join(", ");
+}
+
+/**
+ * The same place, with the name of the town when it only says "My location".
+ * A name is a nicety: without one the place comes back as it was.
+ */
+export async function withName(place) {
+  if (place.name !== MY_LOCATION) return place;
+  try {
+    const { address } = await getJson(
+      NAME_URL,
+      { lat: coarse(place.latitude), lon: coarse(place.longitude), format: "jsonv2", zoom: "10", "accept-language": "en" },
+      { signal: AbortSignal.timeout(5000) },
+    );
+    const name = addressName(address);
+    return name ? { ...place, name, current: true } : place;
+  } catch {
+    return place;
+  }
+}
 
 export async function searchPlaces(name) {
   const { results = [] } = await getJson(PLACES_URL, { name, count: "6", language: "en", format: "json" });
