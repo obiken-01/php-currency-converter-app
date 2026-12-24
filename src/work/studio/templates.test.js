@@ -45,6 +45,10 @@ describe("toTemplate", () => {
     expect(toTemplate({ ...DRAFT, logo: true }, "x").editList).not.toHaveProperty("logo");
   });
 
+  it("never stores the outro choice", () => {
+    expect(toTemplate({ ...DRAFT, outro: "card" }, "x").editList).not.toHaveProperty("outro");
+  });
+
   it("strips sources and keeps timings", () => {
     const t = toTemplate(DRAFT, "Fast 4s");
     expect(t.editList.timeline).toEqual([
