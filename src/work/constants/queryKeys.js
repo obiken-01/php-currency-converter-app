@@ -14,6 +14,7 @@ export const qk = {
   directory: ()                    => ["work", "directory"],
   timeLogs:  (filters)             => ["work", "timeLogs", filters],
   tokens:    ()                    => ["work", "tokens"],
+  accomplishments: (range)         => ["work", "accomplishments", range],
   dashboard: ()                    => ["work", "dashboard"],
 };
 

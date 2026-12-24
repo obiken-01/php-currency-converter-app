@@ -4,77 +4,77 @@
     {
       "id": "PH",
       "label": "Philippines",
-      "gmtOffset": 8,
+      "timeZone": "Asia/Manila",
       "sunrise": "06:00",
       "sunset": "18:00"
     },
     {
       "id": "SG",
       "label": "Singapore",
-      "gmtOffset": 8,
+      "timeZone": "Asia/Singapore",
       "sunrise": "06:10",
       "sunset": "18:50"
     },
     {
       "id": "JP",
       "label": "Tokyo, Japan",
-      "gmtOffset": 9,
+      "timeZone": "Asia/Tokyo",
       "sunrise": "05:00",
       "sunset": "18:30"
     },
     {
       "id": "KR",
       "label": "Seoul, South Korea",
-      "gmtOffset": 9,
+      "timeZone": "Asia/Seoul",
       "sunrise": "05:30",
       "sunset": "19:10"
     },
     {
       "id": "AU_SYD",
       "label": "Sydney, Australia",
-      "gmtOffset": 10,
+      "timeZone": "Australia/Sydney",
       "sunrise": "05:40",
       "sunset": "19:30"
     },
     {
       "id": "IN",
       "label": "India",
-      "gmtOffset": 5.5,
+      "timeZone": "Asia/Kolkata",
       "sunrise": "06:00",
       "sunset": "18:00"
     },
     {
       "id": "AE",
       "label": "Dubai, UAE",
-      "gmtOffset": 4,
+      "timeZone": "Asia/Dubai",
       "sunrise": "05:45",
       "sunset": "18:45"
     },
     {
       "id": "UK",
       "label": "London, UK",
-      "gmtOffset": 0,
+      "timeZone": "Europe/London",
       "sunrise": "06:30",
       "sunset": "18:00"
     },
     {
       "id": "US_NY",
       "label": "New York, USA",
-      "gmtOffset": -5,
+      "timeZone": "America/New_York",
       "sunrise": "06:30",
       "sunset": "17:00"
     },
     {
       "id": "US_CA",
       "label": "Los Angeles, USA",
-      "gmtOffset": -8,
+      "timeZone": "America/Los_Angeles",
       "sunrise": "06:45",
       "sunset": "17:15"
     },
     {
       "id": "US_HI",
       "label": "Honolulu, USA",
-      "gmtOffset": -10,
+      "timeZone": "Pacific/Honolulu",
       "sunrise": "05:55",
       "sunset": "18:15"
     }

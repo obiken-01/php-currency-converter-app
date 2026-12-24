@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  Alert,
   Card,
   CardContent,
   Typography,
@@ -11,33 +12,42 @@ import {
 
 import CurrencySelect from "./CurrencySelect";
 import ResultList from "./ResultList";
+import useOnlineStatus from "../../hooks/useOnlineStatus";
+import { formatShortDate } from "../../work/utils/dates";
+import { saveCurrencies, savedCurrencies, savedRatesFor, saveRates } from "../../lib/ratesCache";
 
 // Kept at the top of the comparison list, in this order, for quick reference.
 const PRIORITY_CURRENCIES = ["PHP", "USD", "JPY", "SGD", "HKD", "EUR"];
+
+async function getJson(url) {
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  return resp.json();
+}
 
 export default function ConverterCard() {
   const [currencies, setCurrencies] = useState({});
   const [fromCurrency, setFromCurrency] = useState("USD");
   const [amount, setAmount] = useState(1000);
-  const [rates, setRates] = useState({});
+  // savedOn: the date of the rates when they came from this device, not the network
+  const [{ rates, savedOn, failed }, setResult] = useState({ rates: {}, savedOn: null, failed: false });
   const [loading, setLoading] = useState(false);
+  const online = useOnlineStatus();
 
-  // Fetch supported currencies
+  // Fetch supported currencies, or use the names saved last time
   useEffect(() => {
-    async function fetchCurrencies() {
-      const resp = await fetch("https://api.frankfurter.dev/v1/currencies");
-      const data = await resp.json();
-      setCurrencies(data);
-    }
-    fetchCurrencies();
-  }, []);
-
-  // Ensure USD default
-  useEffect(() => {
-    if (currencies["USD"]) {
-      setFromCurrency("USD");
-    }
-  }, [currencies]);
+    let live = true;
+    getJson("https://api.frankfurter.dev/v1/currencies")
+      .then((data) => {
+        saveCurrencies(data);
+        return data;
+      })
+      .catch(() => savedCurrencies() ?? {})
+      .then((data) => live && setCurrencies(data));
+    return () => {
+      live = false;
+    };
+  }, [online]);
 
   // Every other supported currency, priority codes first (in PRIORITY_CURRENCIES
   // order, minus whichever is currently selected as "From"), then the rest
@@ -53,23 +63,32 @@ export default function ConverterCard() {
     return [...priority, ...rest];
   }, [currencies, fromCurrency]);
 
-  // Fetch rates for every currency at once
+  // Fetch rates for every currency at once, or use the last saved ones
   useEffect(() => {
+    let live = true;
     async function fetchRates() {
       setLoading(true);
+      let next;
       try {
-        const resp = await fetch(
+        const data = await getJson(
           `https://api.frankfurter.dev/v1/latest?base=${fromCurrency}`
         );
-        const data = await resp.json();
-        setRates(data.rates || {});
-      } finally {
-        setLoading(false);
+        saveRates(data);
+        next = { rates: data.rates, savedOn: null, failed: false };
+      } catch {
+        const saved = savedRatesFor(fromCurrency);
+        next = { rates: saved?.rates ?? {}, savedOn: saved?.date ?? null, failed: !saved };
       }
+      if (!live) return;
+      setResult(next);
+      setLoading(false);
     }
 
     fetchRates();
-  }, [fromCurrency]);
+    return () => {
+      live = false;
+    };
+  }, [fromCurrency, online]);
 
   return (
     <Card
@@ -130,6 +149,17 @@ export default function ConverterCard() {
           />
 
           <Divider />
+
+          {savedOn && (
+            <Alert severity="info">
+              Can&apos;t get new rates. Showing saved rates from {formatShortDate(savedOn)}.
+            </Alert>
+          )}
+          {failed && (
+            <Alert severity="warning">
+              Can&apos;t get rates, and none are saved on this device yet.
+            </Alert>
+          )}
 
           <Box
             sx={{

@@ -30,7 +30,8 @@ import SaveIcon from "@mui/icons-material/Save";
 import { useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import timeLogsApi from "../api/timeLogsApi";
-import { toLocalDateTimeString } from "../utils/dates";
+import { parseDateOnly, toDateString, toLocalDateTimeString } from "../utils/dates";
+import { downloadBlob } from "../utils/download";
 import { qk } from "../constants/queryKeys";
 import WorkItemPicker from "../components/tasks/WorkItemPicker";
 import { useWorkItem } from "../hooks/useWorkItems";
@@ -40,6 +41,13 @@ const DEFAULT_FORM = {
   taskDescription: "",
   duration: "",
   loggedAt: toLocalDateTimeString(),
+};
+
+/** The given "YYYY-MM-DD" day at the current time of day, or now. */
+const loggedAtFor = (day) => {
+  const now = toLocalDateTimeString();
+  const date = toDateString(parseDateOnly(day));
+  return date ? `${date}${now.slice(10)}` : now;
 };
 
 const DEFAULT_FILTERS = {
@@ -59,8 +67,13 @@ export default function TimeLogPage() {
   const [loading,       setLoading]       = useState(true);
   const [error,         setError]         = useState(null);
 
-  // Log form
-  const [form,          setForm]          = useState(DEFAULT_FORM);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Log form. ?date= is the day "Add log" on the cutoff report was pressed for.
+  const [form,          setForm]          = useState(() => ({
+    ...DEFAULT_FORM,
+    loggedAt: loggedAtFor(searchParams.get("date")),
+  }));
   const [submitting,    setSubmitting]    = useState(false);
   const [formError,     setFormError]     = useState(null);
   const [formWorkItem,  setFormWorkItem]  = useState(null);
@@ -77,7 +90,6 @@ export default function TimeLogPage() {
 
   // ?workItemId= both scopes the list to one task and prefills the create
   // form, so the "Log time" button on a card lands somewhere useful.
-  const [searchParams, setSearchParams] = useSearchParams();
   const workItemId = searchParams.get("workItemId") ?? "";
   const { data: scopedItem } = useWorkItem(workItemId || null);
 
@@ -235,16 +247,9 @@ export default function TimeLogPage() {
         ...(workItemId && { workItemId }),
       };
       const blob = await timeLogsApi.exportCsv(params);
-      const url  = window.URL.createObjectURL(new Blob([blob]));
-      const link = document.createElement("a");
       const from = activeFilters.from || "all";
       const to   = activeFilters.to   || "all";
-      link.href  = url;
-      link.setAttribute("download", `timelogs-${from}-${to}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
+      downloadBlob(blob, `timelogs-${from}-${to}.csv`);
     } catch {
       setError("Failed to export CSV.");
     } finally {

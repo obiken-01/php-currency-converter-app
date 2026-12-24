@@ -53,5 +53,8 @@ export const PROJECT_STATUSES = [
   { value: "Cancelled", label: "Archived",  color: "#A1A1A1" },
 ];
 
+/** Projects still ahead or under way, as the dashboard lists them. */
+export const ACTIVE_PROJECT_STATUSES = ["Planned", "Active"];
+
 export const getProjectStatus = (v) =>
   PROJECT_STATUSES.find((s) => s.value === v) ?? PROJECT_STATUSES[0];

@@ -29,6 +29,7 @@ const { default: directoryApi } = await import("./directoryApi");
 const { default: tasksApi } = await import("./tasksApi");
 const { default: projectsApi } = await import("./projectsApi");
 const { default: labelsApi } = await import("./labelsApi");
+const { default: accomplishmentsApi } = await import("./accomplishmentsApi");
 const { default: tokensApi } = await import("./tokensApi");
 
 const GUID = "fad7b333-b6b5-42ed-b930-baf3af736f20";
@@ -87,5 +88,14 @@ describe("integer-keyed resources", () => {
   it("revokes a token by its integer id", async () => {
     await tokensApi.revoke(3);
     expect(pathOf(workApi.delete)).toBe("/tokens/3");
+  });
+});
+
+describe("accomplishments", () => {
+  it("asks for whole days with the zone they are meant in", async () => {
+    await accomplishmentsApi.range({ from: "2026-12-16", to: "2026-12-31" });
+    const [path, { params }] = workApi.get.mock.calls.at(-1);
+    expect(path).toBe("/accomplishments");
+    expect(params).toEqual({ from: "2026-12-16", to: "2026-12-31", tz: expect.any(String) });
   });
 });

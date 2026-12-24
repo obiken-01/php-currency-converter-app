@@ -7,6 +7,7 @@ import { useStudioSession } from "../studio/useStudioSession";
 const TABS = [
   { label: "Dashboard", path: "/work",           exact: true },
   { label: "Time Logs", path: "/work/logs" },
+  { label: "Report",    path: "/work/report" },
   { label: "Tasks",     path: "/work/tasks" },
   { label: "Timeline",  path: "/work/timeline" },
   { label: "Projects",  path: "/work/projects" },

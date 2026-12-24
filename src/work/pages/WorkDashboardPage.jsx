@@ -26,13 +26,11 @@ import RadioButtonUncheckedIcon from "@mui/icons-material/RadioButtonUnchecked";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import TaskCard from "../components/tasks/TaskCard";
 import TaskDetailModal from "../components/tasks/TaskDetailModal";
-import { BOARD_STATUSES, getProjectStatus, WORK_ITEM_STATUSES } from "../constants/statuses";
+import { ACTIVE_PROJECT_STATUSES, BOARD_STATUSES, getProjectStatus, WORK_ITEM_STATUSES } from "../constants/statuses";
 import { useDashboard } from "../hooks/useDashboard";
 import { useProjects } from "../hooks/useProjects";
 import { useSetWorkItemStatus } from "../hooks/useWorkItems";
 import { projectProgress } from "../utils/project";
-
-const ACTIVE_PROJECT_STATUSES = ["Planning", "Active"];
 
 function StatCard({ icon, label, value, hint, tone = "primary", onClick }) {
   return (

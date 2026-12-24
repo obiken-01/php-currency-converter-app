@@ -1,6 +1,7 @@
 import { BottomNavigation, BottomNavigationAction, Paper } from "@mui/material";
 import { useLocation, useNavigate } from "react-router-dom";
 import ListAltIcon from "@mui/icons-material/ListAlt";
+import SummarizeIcon from "@mui/icons-material/Summarize";
 import TaskAltIcon from "@mui/icons-material/TaskAlt";
 import TimelineIcon from "@mui/icons-material/Timeline";
 import MovieCreationOutlinedIcon from "@mui/icons-material/MovieCreationOutlined";
@@ -10,6 +11,7 @@ import { useStudioSession } from "../studio/useStudioSession";
 // Tasks page on mobile rather than claiming a slot here.
 const ITEMS = [
   { label: "Logs",     path: "/work/logs",     icon: <ListAltIcon /> },
+  { label: "Report",   path: "/work/report",   icon: <SummarizeIcon /> },
   { label: "Tasks",    path: "/work/tasks",    icon: <TaskAltIcon /> },
   { label: "Timeline", path: "/work/timeline", icon: <TimelineIcon /> },
 ];
