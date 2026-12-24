@@ -10,7 +10,7 @@ import tuiTheme from "./theme/tuiTheme";
 import ConverterCard from "./components/currency/ConverterCard";
 import TimePage from "./components/time/TimePage";
 import ShoppingListPage from "./components/shopping/ShoppingListPage";
-import MorePage from "./components/more/MorePage";
+import HomePage from "./components/home/HomePage";
 import TopMenu from "./components/common/TopMenu";
 import Footer from "./components/Footer";
 
@@ -33,7 +33,7 @@ import WorkDashboardPage from "./work/pages/WorkDashboardPage";
 // Studio is a private tool; keep its code out of the main bundle.
 const StudioPage = lazy(() => import("./work/studio/StudioPage"));
 
-// The tools behind "More" load when first opened. The service worker keeps
+// These tools load when first opened. The service worker keeps
 // their files too, so they still open without a signal.
 const WeatherPage = lazy(() => import("./components/weather/WeatherPage"));
 const NotesPage = lazy(() => import("./components/notes/NotesPage"));
@@ -102,11 +102,12 @@ function App() {
             <Routes>
 
               {/* ── Existing tools (with TopMenu + Footer) ── */}
-              <Route path="/"         element={<SiteChrome><Navigate to="/currency" replace /></SiteChrome>} />
+              <Route path="/"         element={<SiteChrome><HomePage /></SiteChrome>} />
               <Route path="/currency" element={<SiteChrome fillHeight><ConverterCard /></SiteChrome>} />
               <Route path="/time"     element={<SiteChrome><TimePage /></SiteChrome>} />
               <Route path="/shopping" element={<SiteChrome><ShoppingListPage /></SiteChrome>} />
-              <Route path="/more"     element={<SiteChrome><MorePage /></SiteChrome>} />
+              {/* The old menu page; its tools are on the home page now. */}
+              <Route path="/more"     element={<Navigate to="/" replace />} />
               <Route path="/weather"  element={<SiteChrome><WeatherPage /></SiteChrome>} />
               <Route path="/notes"    element={<SiteChrome><NotesPage /></SiteChrome>} />
               <Route path="/qr"       element={<SiteChrome><QrPage /></SiteChrome>} />

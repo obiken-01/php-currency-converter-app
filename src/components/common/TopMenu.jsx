@@ -1,24 +1,28 @@
 import { Stack, Box, BottomNavigation, BottomNavigationAction, Paper } from "@mui/material";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTheme, useMediaQuery } from "@mui/material";
+import HomeIcon from "@mui/icons-material/Home";
 import CurrencyExchangeIcon from "@mui/icons-material/CurrencyExchange";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
-import AppsIcon from "@mui/icons-material/Apps";
 import TimerIcon from "@mui/icons-material/Timer";
-import { MORE_TOOLS } from "../more/moreTools";
 import { tui } from "../../theme/tuiTheme";
 
+// Tools without a tab of their own are opened from Home, so it lights up for them.
+const HOME_TOOLS = ["/weather", "/notes", "/qr", "/pdf", "/units"];
+
 const navItems = [
-  { key: "1", label: "Currency", path: "/currency", icon: <CurrencyExchangeIcon /> },
-  { key: "2", label: "Time",     path: "/time",      icon: <AccessTimeIcon /> },
-  { key: "3", label: "Shopping", path: "/shopping",  icon: <ShoppingCartIcon /> },
-  { key: "4", label: "More",     path: "/more",      icon: <AppsIcon />, paths: MORE_TOOLS.map((t) => t.path) },
+  { key: "1", label: "Home",     path: "/",          icon: <HomeIcon />, paths: HOME_TOOLS },
+  { key: "2", label: "Currency", path: "/currency", icon: <CurrencyExchangeIcon /> },
+  { key: "3", label: "Time",     path: "/time",      icon: <AccessTimeIcon /> },
+  { key: "4", label: "Shopping", path: "/shopping",  icon: <ShoppingCartIcon /> },
   { key: "5", label: "Work",     path: "/work",      icon: <TimerIcon /> },
 ];
 
 const isActive = (item, pathname) =>
-  [item.path, ...(item.paths ?? [])].some((path) => pathname.startsWith(path));
+  item.path === "/"
+    ? pathname === "/" || item.paths.some((path) => pathname.startsWith(path))
+    : pathname.startsWith(item.path);
 
 export default function TopMenu() {
   const theme = useTheme();

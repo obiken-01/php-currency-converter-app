@@ -7,11 +7,13 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CloseIcon from "@mui/icons-material/Close";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import DeleteIcon from "@mui/icons-material/Delete";
+import PushPinIcon from "@mui/icons-material/PushPin";
+import PushPinOutlinedIcon from "@mui/icons-material/PushPinOutlined";
 import { useSearchParams } from "react-router-dom";
 import ToolCard from "../common/ToolCard";
 import { useToast } from "../../work/context/toastContext";
 import { formatShortDate } from "../../work/utils/dates";
-import { NOTES_KEY, byNewest, isEmptyNote, loadNotes, newItem, newNote, noteText, saveNotes, summary } from "./notes";
+import { NOTES_KEY, byNewest, isEmptyNote, loadNotes, newItem, newNote, noteText, saveNotes, summary, togglePin } from "./notes";
 
 function Checklist({ items, onChange }) {
   const focusId = useRef(null);
@@ -128,6 +130,16 @@ export default function NotesPage() {
         title={open.kind === "list" ? "Checklist" : "Note"}
         action={
           <>
+            <Tooltip title={open.pinned ? "Unpin from Home" : "Pin to Home"}>
+              <IconButton
+                aria-label="Pin to Home"
+                aria-pressed={Boolean(open.pinned)}
+                color={open.pinned ? "primary" : "default"}
+                onClick={() => commit(togglePin(notes, open.id))}
+              >
+                {open.pinned ? <PushPinIcon fontSize="small" /> : <PushPinOutlinedIcon fontSize="small" />}
+              </IconButton>
+            </Tooltip>
             <Tooltip title="Copy as text"><IconButton aria-label="Copy as text" onClick={copy}><ContentCopyIcon fontSize="small" /></IconButton></Tooltip>
             <Tooltip title="Delete"><IconButton aria-label="Delete" color="error" onClick={remove}><DeleteIcon fontSize="small" /></IconButton></Tooltip>
           </>
