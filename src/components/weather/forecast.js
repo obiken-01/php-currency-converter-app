@@ -38,6 +38,7 @@ export const fetchForecast = ({ latitude, longitude }) =>
   });
 
 export const MY_LOCATION = "My location";
+export const PINNED_PLACE = "Pinned place";
 
 /** "Town, Province" from an OpenStreetMap address, or null when it has no town. */
 export function addressName(address = {}) {
@@ -48,11 +49,12 @@ export function addressName(address = {}) {
 }
 
 /**
- * The same place, with the name of the town when it only says "My location".
- * A name is a nicety: without one the place comes back as it was.
+ * The same place, with the town's name in place of "My location" or "Pinned
+ * place", which moves to `from`. A name is a nicety: without one the place
+ * comes back as it was.
  */
 export async function withName(place) {
-  if (place.name !== MY_LOCATION) return place;
+  if (![MY_LOCATION, PINNED_PLACE].includes(place.name)) return place;
   try {
     const { address } = await getJson(
       NAME_URL,
@@ -60,7 +62,7 @@ export async function withName(place) {
       { signal: AbortSignal.timeout(5000) },
     );
     const name = addressName(address);
-    return name ? { ...place, name, current: true } : place;
+    return name ? { ...place, name, from: place.name } : place;
   } catch {
     return place;
   }

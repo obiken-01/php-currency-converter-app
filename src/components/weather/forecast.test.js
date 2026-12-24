@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MY_LOCATION, addressName, bestWindow, fetchForecast, formatHour, localNow, skyText, toHours, verdict, withName } from "./forecast";
+import { MY_LOCATION, PINNED_PLACE, addressName, bestWindow, fetchForecast, formatHour, localNow, skyText, toHours, verdict, withName } from "./forecast";
 
 const calm = { code: 1, rainChance: 5, rain: 0, gust: 12, daylight: true };
 const at = (h, change) => ({ ...calm, time: `2026-12-24T${h}:00`, end: `2026-12-24T${String(+h + 1).padStart(2, "0")}:00`, ...change });
@@ -50,7 +50,7 @@ describe("bestWindow", () => {
   });
 });
 
-describe("the name of the current location", () => {
+describe("the name of a location", () => {
   const here = { name: MY_LOCATION, latitude: 14.598765, longitude: 120.981234 };
   const answer = (body, ok = true) => {
     const fetch = vi.fn(async () => ({ ok, json: async () => body }));
@@ -67,8 +67,12 @@ describe("the name of the current location", () => {
   });
   it("adds the name, sending only a rough position", async () => {
     const fetch = answer({ address: { city: "Manila", region: "Metro Manila" } });
-    expect(await withName(here)).toEqual({ ...here, name: "Manila, Metro Manila", current: true });
+    expect(await withName(here)).toEqual({ ...here, name: "Manila, Metro Manila", from: MY_LOCATION });
     expect(fetch.mock.calls[0][0]).toContain("lat=14.60&lon=120.98&");
+  });
+  it("names a pinned place too", async () => {
+    answer({ address: { town: "Calapan", state: "Oriental Mindoro" } });
+    expect(await withName({ ...here, name: PINNED_PLACE })).toMatchObject({ name: "Calapan, Oriental Mindoro", from: PINNED_PLACE });
   });
   it("keeps the place when there is no name to be had", async () => {
     answer({ error: "Unable to geocode" });
