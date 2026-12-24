@@ -22,6 +22,23 @@ export function getCurrentPHMinutesUTC8() {
 }
 
 /**
+ * Hours ahead of UTC in an IANA time zone at the given moment, daylight
+ * saving included: Sydney is 11 in December and 10 in July.
+ */
+export function utcOffsetHours(timeZone, date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric", month: "numeric", day: "numeric",
+    hour: "numeric", minute: "numeric",
+  }).formatToParts(date);
+  const get = (type) => Number(parts.find((p) => p.type === type).value);
+  const wallClock = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
+  const minute = Math.floor(date.getTime() / 60_000) * 60_000;
+  return (wallClock - minute) / 3_600_000;
+}
+
+/**
  * Converts PH time → target timezone
  */
 export function convertTime(phMinutes, phOffset, targetOffset) {

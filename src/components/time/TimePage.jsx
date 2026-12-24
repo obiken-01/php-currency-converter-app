@@ -6,7 +6,8 @@ import TimeCard from "./TimeCard";
 import TimeMenu from "./TimeMenu";
 import {
   getCurrentPHMinutesUTC8,
-  convertTime
+  convertTime,
+  utcOffsetHours
 } from "./timeUtils";
 
 const PH_OFFSET = 8;
@@ -16,7 +17,6 @@ export default function TimePage() {
     getCurrentPHMinutesUTC8()
   );
 
-  const phTimezone = timezones.timezones.find(tz => tz.id === "PH");
   const otherTimezones = timezones.timezones.filter(tz => tz.id !== "PH");
 
   return (
@@ -42,20 +42,21 @@ export default function TimePage() {
       {/* ⬇️ Scrollable content */}
       <Box>
         {otherTimezones.map(tz => {
+          const offset = utcOffsetHours(tz.timeZone);
           const minutes = convertTime(
             phMinutes,
             PH_OFFSET,
-            tz.gmtOffset
+            offset
           );
 
           return (
             <TimeCard
               key={tz.id}
-              label={`${tz.label} (UTC${tz.gmtOffset >= 0 ? "+" : ""}${tz.gmtOffset})`}
+              label={`${tz.label} (UTC${offset >= 0 ? "+" : ""}${offset})`}
               minutes={minutes}
               onChange={(m) => {
                 const ph =
-                  m - (tz.gmtOffset - PH_OFFSET) * 60;
+                  m - (offset - PH_OFFSET) * 60;
                 setPhMinutes(((ph % 1440) + 1440) % 1440);
               }}
             />

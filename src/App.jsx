@@ -23,6 +23,7 @@ import DomainMoveGate from "./components/common/DomainMoveGate";
 import WorkLoginPage from "./work/pages/WorkLoginPage";
 import WorkLayout from "./work/components/WorkLayout";
 import TimeLogPage from "./work/pages/TimeLogPage";
+import ReportPage from "./work/pages/ReportPage";
 import TasksPage from "./work/pages/TasksPage";
 import ProjectsPage from "./work/pages/ProjectsPage";
 import ProjectDetailPage from "./work/pages/ProjectDetailPage";
@@ -103,6 +104,7 @@ function App() {
               <Route path="/work" element={<WorkLayout />}>
                 <Route index           element={<WorkDashboardPage />} />
                 <Route path="logs"     element={<TimeLogPage />} />
+                <Route path="report"   element={<ReportPage />} />
                 <Route path="tasks"    element={<TasksPage />} />
                 <Route path="projects" element={<ProjectsPage />} />
                 <Route path="projects/:publicId" element={<ProjectDetailPage />} />
