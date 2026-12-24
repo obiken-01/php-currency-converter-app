@@ -3,16 +3,19 @@ import { Autocomplete, Box, CircularProgress, TextField, Typography } from "@mui
 import { useQuery } from "@tanstack/react-query";
 import tasksApi from "../../api/tasksApi";
 import { qk } from "../../constants/queryKeys";
-import { ACTIVE_STATUSES } from "../../constants/statuses";
+import { sortForPicker } from "../../utils/workItem";
 import StatusChip from "../common/StatusChip";
 
-const PAGE_SIZE = 20;
+// Search pages stay small; the default list is wider because the API ignores
+// the `statuses` filter, and 20 recent tasks could be mostly Done ones.
+const SEARCH_PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 200;
 
 /**
  * Searchable picker for the item a time log belongs to.
  *
- * With no search term the options default to Todo and InProgress — you are
- * almost never logging time against Backlog.
+ * In Progress and To Do tasks are listed first — the ones you are most likely
+ * logging time against — with everything else below them.
  *
  * @param {object|null} value     the selected item, or null
  * @param {function}    onChange  (item|null) => void
@@ -24,12 +27,10 @@ export default function WorkItemPicker({ value, onChange, label = "Task", size =
 
   const params = {
     page: 1,
-    pageSize: PAGE_SIZE,
+    pageSize: search ? SEARCH_PAGE_SIZE : DEFAULT_PAGE_SIZE,
     sortBy: "updatedAt",
     sortDir: "desc",
-    ...(search
-      ? { search }
-      : { statuses: ACTIVE_STATUSES.join(",") }),
+    ...(search ? { search } : {}),
   };
 
   const { data, isFetching } = useQuery({
@@ -38,7 +39,7 @@ export default function WorkItemPicker({ value, onChange, label = "Task", size =
     staleTime: 30_000,
   });
 
-  const options = data?.items ?? [];
+  const options = sortForPicker(data?.items);
 
   return (
     <Autocomplete
@@ -56,7 +57,7 @@ export default function WorkItemPicker({ value, onChange, label = "Task", size =
       loading={isFetching}
       size={size}
       sx={sx}
-      noOptionsText={search ? "No matching tasks" : "No open tasks"}
+      noOptionsText={search ? "No matching tasks" : "No tasks"}
       renderOption={(props, option) => {
         const { key, ...rest } = props;
         return (
