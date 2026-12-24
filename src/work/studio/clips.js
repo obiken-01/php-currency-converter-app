@@ -11,6 +11,7 @@ export const DEFAULT_CLIPS = {
   sound: true,
   logo: false, // a finished video usually has it already
   outro: "footage",
+  outroAt: "over", // "over" the last seconds | "after" the last frame, which makes the video longer
 };
 
 const FPS = 30;
@@ -64,5 +65,7 @@ export function clipsEditList(files, clips) {
     timeline,
     logo: clips.logo,
     outro: clips.outro,
+    // Left out by default: a render service from before this option refuses unknown fields.
+    ...(clips.outro !== "off" && clips.outroAt === "after" && { outroAt: "after" }),
   };
 }

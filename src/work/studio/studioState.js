@@ -23,8 +23,9 @@ export const AUDIO_MODES = ["music", "silent"];
 export const VARIETY = [true, false];
 export const LOGO = [true, false];
 export const OUTROS = ["off", "footage", "card"];
+export const OUTRO_AT = ["over", "after"];
 export const OUTRO_LABELS = { off: "off", footage: "over footage", card: "blue card" };
-/** Every outro is this long and plays over the end of the video. */
+/** Every outro is this long. */
 export const OUTRO_SEC = 6;
 
 export const MAX_PARALLEL_UPLOADS = 2;
@@ -283,6 +284,9 @@ export const clipRows = (state) => arrangeClips(visualFiles(state).filter((f) =>
 export const joinedList = (state) =>
   clipsEditList(clipRows(state).filter((r) => r.used).map((r) => r.file), state.clips);
 
+/** Join clips: seconds of the finished video, with an outro that plays after it. */
+export const joinedDuration = (list) => totalDuration(list) + (list.outroAt === "after" ? OUTRO_SEC : 0);
+
 /** Join clips: a video still on its way would be missing from the render. */
 export const clipsArriving = (state) =>
   state.files.some((r) => r.kind === "video" && (r.status === "waiting" || r.status === "uploading"));
@@ -352,8 +356,8 @@ export function renderPayload(state) {
 export function outroProblem(state) {
   if (state.mode === "clips") {
     const list = joinedList(state);
-    if (!list || list.outro === "off" || totalDuration(list) >= OUTRO_SEC - 0.001) return null;
-    return `The outro is ${OUTRO_SEC} seconds, longer than this video. Turn it off or add another clip.`;
+    if (!list || list.outro === "off" || list.outroAt === "after" || totalDuration(list) >= OUTRO_SEC - 0.001) return null;
+    return `The outro is ${OUTRO_SEC} seconds, longer than this video. Play it after the video, turn it off or add another clip.`;
   }
   if (!state.draft || state.options.outro === "off") return null;
   if (totalDuration(state.draft.editList) >= OUTRO_SEC - 0.001) return null;
