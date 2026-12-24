@@ -29,6 +29,7 @@ const glyphStyle = {
   fontWeight: 700,
   userSelect: "none",
   lineHeight: 1,
+  whiteSpace: "nowrap",
 };
 
 // Checkbox glyphs read as "[ ]" / "[x]" rather than a filled square — the one

@@ -15,6 +15,21 @@ The React Compiler is not enabled on this template because of its impact on dev 
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
 
+## Everyday tools (`/more`)
+
+The "More" tab opens five public tools. Each loads when first opened and keeps its data in the
+browser; no sign-in and no change to the API.
+
+| Page | Folder | Notes |
+| --- | --- | --- |
+| `/weather` | `src/components/weather/` | Forecast from [Open-Meteo](https://open-meteo.com/), free for non-commercial use, no key. Sends a position rounded to about 1 km. The last forecast is kept for offline use. |
+| `/notes` | `src/components/notes/` | Notes and checklists in `localStorage`. |
+| `/qr` | `src/components/qr/` | Makes codes with `uqr`, reads them with `jsqr`. |
+| `/pdf` | `src/components/scan/` | Straightens photos and writes a PDF on the device. Nothing is uploaded or kept. |
+| `/units` | `src/components/units/` | Unit tables and conversion. |
+
+To add a tool, add it to `src/components/more/moreTools.jsx` and give it a route in `src/App.jsx`.
+
 ## Studio (`/work/studio`)
 
 Studio is a private page in the Work area that turns clips, photos and one song into a

@@ -10,6 +10,7 @@ import tuiTheme from "./theme/tuiTheme";
 import ConverterCard from "./components/currency/ConverterCard";
 import TimePage from "./components/time/TimePage";
 import ShoppingListPage from "./components/shopping/ShoppingListPage";
+import MorePage from "./components/more/MorePage";
 import TopMenu from "./components/common/TopMenu";
 import Footer from "./components/Footer";
 
@@ -32,6 +33,14 @@ import WorkDashboardPage from "./work/pages/WorkDashboardPage";
 // Studio is a private tool; keep its code out of the main bundle.
 const StudioPage = lazy(() => import("./work/studio/StudioPage"));
 
+// The tools behind "More" load when first opened. The service worker keeps
+// their files too, so they still open without a signal.
+const WeatherPage = lazy(() => import("./components/weather/WeatherPage"));
+const NotesPage = lazy(() => import("./components/notes/NotesPage"));
+const QrPage = lazy(() => import("./components/qr/QrPage"));
+const ScanPage = lazy(() => import("./components/scan/ScanPage"));
+const UnitsPage = lazy(() => import("./components/units/UnitsPage"));
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -42,7 +51,7 @@ const queryClient = new QueryClient({
   },
 });
 
-// The four site tools share this chrome; /work brings its own. A real
+// The site tools share this chrome; /work brings its own. A real
 // component (not a plain helper function) so it can call useLocation() —
 // the transition wrapper is keyed by pathname so it actually remounts on
 // every nav-tab click, rather than just having its child swap in place
@@ -69,7 +78,7 @@ function SiteChrome({ children, fillHeight = false }) {
           overflow: { xs: "visible", sm: "hidden" }
         } : undefined}
       >
-        {children}
+        <Suspense fallback={null}>{children}</Suspense>
       </Box>
       <Footer />
     </Box>
@@ -97,6 +106,12 @@ function App() {
               <Route path="/currency" element={<SiteChrome fillHeight><ConverterCard /></SiteChrome>} />
               <Route path="/time"     element={<SiteChrome><TimePage /></SiteChrome>} />
               <Route path="/shopping" element={<SiteChrome><ShoppingListPage /></SiteChrome>} />
+              <Route path="/more"     element={<SiteChrome><MorePage /></SiteChrome>} />
+              <Route path="/weather"  element={<SiteChrome><WeatherPage /></SiteChrome>} />
+              <Route path="/notes"    element={<SiteChrome><NotesPage /></SiteChrome>} />
+              <Route path="/qr"       element={<SiteChrome><QrPage /></SiteChrome>} />
+              <Route path="/pdf"      element={<SiteChrome><ScanPage /></SiteChrome>} />
+              <Route path="/units"    element={<SiteChrome><UnitsPage /></SiteChrome>} />
 
               {/* ── Work (own layout, no site TopMenu/Footer) ── */}
               <Route path="/work/login" element={<WorkLoginPage />} />

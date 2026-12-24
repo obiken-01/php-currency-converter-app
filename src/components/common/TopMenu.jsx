@@ -4,15 +4,21 @@ import { useTheme, useMediaQuery } from "@mui/material";
 import CurrencyExchangeIcon from "@mui/icons-material/CurrencyExchange";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
+import AppsIcon from "@mui/icons-material/Apps";
 import TimerIcon from "@mui/icons-material/Timer";
+import { MORE_TOOLS } from "../more/moreTools";
 import { tui } from "../../theme/tuiTheme";
 
 const navItems = [
   { key: "1", label: "Currency", path: "/currency", icon: <CurrencyExchangeIcon /> },
   { key: "2", label: "Time",     path: "/time",      icon: <AccessTimeIcon /> },
   { key: "3", label: "Shopping", path: "/shopping",  icon: <ShoppingCartIcon /> },
-  { key: "4", label: "Work",     path: "/work",      icon: <TimerIcon /> },
+  { key: "4", label: "More",     path: "/more",      icon: <AppsIcon />, paths: MORE_TOOLS.map((t) => t.path) },
+  { key: "5", label: "Work",     path: "/work",      icon: <TimerIcon /> },
 ];
+
+const isActive = (item, pathname) =>
+  [item.path, ...(item.paths ?? [])].some((path) => pathname.startsWith(path));
 
 export default function TopMenu() {
   const theme = useTheme();
@@ -20,9 +26,7 @@ export default function TopMenu() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const currentIndex = navItems.findIndex(item =>
-    location.pathname.startsWith(item.path)
-  );
+  const currentIndex = navItems.findIndex(item => isActive(item, location.pathname));
 
   // ── Mobile — Bottom Navigation ───────────────────────────────
   if (isMobile) {
@@ -57,7 +61,7 @@ export default function TopMenu() {
       sx={{ bgcolor: "background.paper", borderBottom: "1px solid", borderColor: "divider" }}
     >
       {navItems.map((item) => {
-        const active = location.pathname.startsWith(item.path);
+        const active = isActive(item, location.pathname);
         return (
           <Box
             key={item.path}

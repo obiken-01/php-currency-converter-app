@@ -16,7 +16,7 @@ export default defineConfig({
         name: "Ralphy Tools",
         short_name: "Ralphy",
         description:
-          "Currency converter, time tools, shopping list, and work tracking",
+          "Currency converter, time tools, shopping list, everyday tools, and work tracking",
         theme_color: "#000000",
         background_color: "#000000",
         display: "standalone",
