@@ -22,7 +22,7 @@ beat-synced video. The page uploads the files, asks for a draft cut, and has it 
 separate service, [studio-render](https://github.com/obiken-01/studio-render), which holds the
 API reference.
 
-The four steps on the page:
+A switch at the top picks the mode. **Music edit** has four steps:
 
 1. **Upload.** Files go up in chunks and resume after a dropped connection or a reload.
 2. **Options.** Aspect (9:16, 16:9, 4:5), pace, length, music or silent, and an optional template.
@@ -30,6 +30,11 @@ The four steps on the page:
    timings as a template (kept in this browser's `localStorage`).
 4. **Render.** Progress, then Download. The server deletes the video 15 minutes after a download
    and the uploads after the service's time limit.
+
+**Join clips** needs no song: upload one or more videos, arrange or untick them, and render. Every
+video plays in full with its own sound (or muted), and the outro plays over the last 6 seconds.
+The shape follows the first video, and videos of another shape get black bars instead of a crop.
+It needs a render service that knows `audioMode: "clips"`, so deploy studio-render first.
 
 ### Who sees it
 
@@ -73,5 +78,6 @@ the tab.
 | `upload/chunks.js` | Chunked, resumable uploader. |
 | `upload/uploadQueue.js` | Runs at most two file uploads at a time. |
 | `studioState.js` | The page's state and rules, as a pure reducer. |
+| `clips.js` | Join clips: the order of the videos and the edit list they make. |
 | `templates.js`, `slotEdits.js` | Templates and slot-by-slot edits of a draft. |
-| `useStudio.js`, `StudioPage.jsx`, `components/` | Side effects and the four step components. |
+| `useStudio.js`, `StudioPage.jsx`, `components/` | Side effects and the step components. |
