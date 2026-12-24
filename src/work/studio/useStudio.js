@@ -12,6 +12,7 @@ import { deleteTemplate, loadTemplates, saveTemplate, toTemplate } from "./templ
 import {
   MAX_PARALLEL_UPLOADS,
   canPick,
+  canRender,
   draftRequest,
   initialState,
   jobView,
@@ -447,10 +448,11 @@ export function useStudio() {
   const job = jobView(state.job, poll.data, pollError);
 
   function startRender() {
-    if (!state.draft) return;
+    if (!canRender(state, job)) return;
+    const payload = renderPayload(state);
     dispatch({ type: "render/started" });
-    studioApi.createRender(renderPayload(state)).then(
-      (result) => send({ type: "render/created", jobId: result.jobId }),
+    studioApi.createRender(payload).then(
+      (result) => send({ type: "render/created", jobId: result.jobId, aspect: payload.project.aspect }),
       (error) => {
         send({ type: "render/failed", message: errorMessage(error) });
         if (errorCode(error) === "unknown_file") syncProject();
@@ -531,6 +533,9 @@ export function useStudio() {
       resumeRow,
       restartRow,
       dismissNotices: () => dispatch({ type: "notices/dismissed" }),
+      setMode: (mode) => dispatch({ type: "mode/changed", mode }),
+      setClips: (key, value) => dispatch({ type: "clips/changed", key, value }),
+      includeClip: (fileId, used) => dispatch({ type: "clips/used", fileId, used }),
       setOption: (key, value) => dispatch({ type: "options/changed", key, value }),
       setStartSec: (sec) => dispatch({ type: "start/set", sec }),
       chooseTemplate,

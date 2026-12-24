@@ -15,7 +15,7 @@ import {
 import StepCard from "./StepCard";
 import { slotProblems } from "../slotEdits";
 import { studioApi } from "../studioApi";
-import { canRender, filesById, outroProblem, problemSummary, renderLine, ttlLine } from "../studioState";
+import { canRender, clipsArriving, filesById, joinedList, outroProblem, problemSummary, renderLine, ttlLine } from "../studioState";
 
 /** "9:16" -> "9 / 16"; anything else falls back to a portrait box. */
 function aspectRatio(aspect) {
@@ -145,8 +145,10 @@ function ClearDialog({ open, onClose, onConfirm }) {
 
 export default function RenderStep({ state, job, downloading, actions }) {
   const [confirming, setConfirming] = useState(false);
-  const enabled = Boolean(state.draft || job);
-  const problems = state.draft ? slotProblems(state.draft.editList, filesById(state)) : [];
+  const joining = state.mode === "clips";
+  const ready = joining ? joinedList(state) !== null : Boolean(state.draft);
+  const enabled = Boolean(ready || job);
+  const problems = !joining && state.draft ? slotProblems(state.draft.editList, filesById(state)) : [];
   const summary = problemSummary(problems);
   const outroWarning = outroProblem(state);
   const allowed = canRender(state, job);
@@ -173,14 +175,19 @@ export default function RenderStep({ state, job, downloading, actions }) {
   );
 
   return (
-    <StepCard number="4" title="Render" disabled={!enabled} footer={footer}>
+    <StepCard number={joining ? "3" : "4"} title="Render" disabled={!enabled} footer={footer}>
       <Stack spacing={1.5}>
         {!enabled && (
           <Typography variant="body2" color="text.secondary">
-            Make a draft first.
+            {joining ? "Choose at least one video first." : "Make a draft first."}
           </Typography>
         )}
         {summary && <Alert severity="warning">{summary}</Alert>}
+        {joining && ready && clipsArriving(state) && (
+          <Typography variant="body2" color="text.secondary">
+            Wait until every video is uploaded.
+          </Typography>
+        )}
         {outroWarning && <Alert severity="warning">{outroWarning}</Alert>}
 
         <Box>
@@ -198,7 +205,7 @@ export default function RenderStep({ state, job, downloading, actions }) {
         {state.renderError && <Alert severity="error">{state.renderError}</Alert>}
 
         <JobStatus
-          aspect={state.draft?.editList?.project?.aspect ?? state.options.aspect}
+          aspect={job?.aspect ?? state.draft?.editList?.project?.aspect ?? state.options.aspect}
           job={job}
           retryDisabled={!allowed}
           onRetry={actions.render}

@@ -11,13 +11,12 @@ import {
   MenuItem,
   Stack,
   TextField,
-  ToggleButton,
-  ToggleButtonGroup,
   Typography,
 } from "@mui/material";
 import StepCard from "./StepCard";
+import Choice from "./Choice";
 import SongPicker from "./SongPicker";
-import { ASPECTS, AUDIO_MODES, LENGTHS, LOGO, OUTROS, PACES, VARIETY, canMakeDraft, inputsReady, musicFile } from "../studioState";
+import { ASPECTS, AUDIO_MODES, LENGTHS, LOGO, OUTROS, OUTRO_LABELS, PACES, VARIETY, canMakeDraft, inputsReady, musicFile } from "../studioState";
 import { totalDuration } from "../slotEdits";
 
 /** The song the picker shows: once it is analysed, with a waveform (an older service sends none). */
@@ -27,35 +26,6 @@ function pickerSong(state) {
   if (!song || !a || a.fileId !== song.fileId || a.status !== "done") return null;
   if (!a.peaks?.length || !(a.durationSec > 0)) return null;
   return { fileId: song.fileId, name: song.filename };
-}
-
-const OUTRO_LABELS = { off: "off", footage: "over footage", card: "blue card" };
-
-function Choice({ label, value, values, onChange, disabled, format }) {
-  return (
-    <Stack direction={{ xs: "column", sm: "row" }} spacing={{ xs: 0.5, sm: 2 }} alignItems={{ sm: "center" }}>
-      <Typography variant="caption" color="text.secondary" sx={{ width: { sm: 72 }, flexShrink: 0, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-        {label}
-      </Typography>
-      <ToggleButtonGroup
-        exclusive
-        size="small"
-        value={value}
-        disabled={disabled}
-        aria-label={label}
-        onChange={(_, next) => {
-          if (next !== null) onChange(next);
-        }}
-        sx={{ flexWrap: "wrap" }}
-      >
-        {values.map((v) => (
-          <ToggleButton key={String(v)} value={v} sx={{ px: 1.5 }}>
-            {format ? format(v) : String(v)}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
-    </Stack>
-  );
 }
 
 function DeleteTemplateDialog({ open, onClose, onConfirm }) {

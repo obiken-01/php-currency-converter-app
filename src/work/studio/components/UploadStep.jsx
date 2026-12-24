@@ -15,7 +15,8 @@ import ShotPicture from "./editor/ShotPicture";
 import { formatTime } from "../slotEdits";
 import { KEEP_OPEN, canPick, formatSize, restartLabel, rowStatusText, uploadsActive, usageLine } from "../studioState";
 
-const ACCEPT = "video/mp4,video/quicktime,image/*,audio/*,.heic,.heif,.m4a";
+const CLIP_ACCEPT = "video/mp4,video/quicktime";
+const ACCEPT = `${CLIP_ACCEPT},image/*,audio/*,.heic,.heif,.m4a`;
 
 function MusicLine({ analysis }) {
   if (!analysis) return null;
@@ -131,6 +132,7 @@ export default function UploadStep({ state, actions }) {
   const [over, setOver] = useState(false);
   const ready = canPick(state);
   const usage = usageLine(state);
+  const joining = state.mode === "clips";
 
   const onDrop = (event) => {
     event.preventDefault();
@@ -166,7 +168,7 @@ export default function UploadStep({ state, actions }) {
                 hidden
                 type="file"
                 multiple
-                accept={ACCEPT}
+                accept={joining ? CLIP_ACCEPT : ACCEPT}
                 onChange={(event) => {
                   actions.pickFiles(event.target.files);
                   // Let the same file be picked again (for example to resume it).
@@ -176,7 +178,9 @@ export default function UploadStep({ state, actions }) {
             </Button>
           </Stack>
           <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>
-            Clips (mp4, mov), photos (jpg, png, heic) and one song (mp3, m4a, wav).
+            {joining
+              ? "One or more videos (mp4, mov). Photos and songs are not used here."
+              : "Clips (mp4, mov), photos (jpg, png, heic) and one song (mp3, m4a, wav)."}
           </Typography>
         </Box>
 
@@ -223,7 +227,7 @@ export default function UploadStep({ state, actions }) {
 
         {state.phase === "ready" && state.files.length === 0 && (
           <Typography variant="body2" color="text.secondary">
-            No files yet. Add a few clips or photos and one song.
+            {joining ? "No files yet. Add one or more videos." : "No files yet. Add a few clips or photos and one song."}
           </Typography>
         )}
 

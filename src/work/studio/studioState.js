@@ -2,6 +2,7 @@
 // Pure: no React, no requests, no storage. The page's effects live in useStudio.js.
 import { describeSlot, fillSlot, skipSlot, slotProblems, totalDuration } from "./slotEdits";
 import { pickerWindow } from "./songPick";
+import { DEFAULT_CLIPS, arrangeClips, clipsEditList } from "./clips";
 
 export const DEFAULT_OPTIONS = {
   aspect: "9:16",
@@ -22,6 +23,7 @@ export const AUDIO_MODES = ["music", "silent"];
 export const VARIETY = [true, false];
 export const LOGO = [true, false];
 export const OUTROS = ["off", "footage", "card"];
+export const OUTRO_LABELS = { off: "off", footage: "over footage", card: "blue card" };
 /** Every outro is this long and plays over the end of the video. */
 export const OUTRO_SEC = 6;
 
@@ -59,6 +61,8 @@ export const initialState = {
   files: [],
   notices: [],
   analysis: null, // { fileId, status: "working" | "done" | "error", tempo, error, durationSec, peaks (0..1), beats }
+  mode: "music", // "music": cut to a song | "clips": join finished videos, no song
+  clips: DEFAULT_CLIPS,
   options: DEFAULT_OPTIONS,
   templateList: null, // the chosen template's edit list (Skip edits it) until a draft exists
   seed: null,
@@ -272,6 +276,17 @@ export const visualFiles = (state) =>
     .filter((r) => r.kind === "video" || r.kind === "photo")
     .map((r) => r.meta);
 
+/** Join clips: every uploaded video in playing order, as { file, used }. */
+export const clipRows = (state) => arrangeClips(visualFiles(state).filter((f) => f.kind === "video"), state.clips);
+
+/** Join clips: what would be rendered now, or null when no clip is chosen. */
+export const joinedList = (state) =>
+  clipsEditList(clipRows(state).filter((r) => r.used).map((r) => r.file), state.clips);
+
+/** Join clips: a video still on its way would be missing from the render. */
+export const clipsArriving = (state) =>
+  state.files.some((r) => r.kind === "video" && (r.status === "waiting" || r.status === "uploading"));
+
 /** The song row, whatever its status (there is at most one after a pick). */
 export function musicRow(state) {
   const songs = state.files.filter((r) => r.kind === "audio");
@@ -327,6 +342,7 @@ export function draftRequest(state, seed) {
 
 /** The edit list as posted to the render: the draft's, with the logo and outro chosen now (not draft settings). */
 export function renderPayload(state) {
+  if (state.mode === "clips") return joinedList(state);
   const { logo, outro } = state.options;
   // "off" is left out: a render service from before the outro refuses unknown fields.
   return { ...state.draft.editList, logo, ...(outro !== "off" && { outro }) };
@@ -334,6 +350,11 @@ export function renderPayload(state) {
 
 /** Why the chosen outro cannot be used with this draft, or null. */
 export function outroProblem(state) {
+  if (state.mode === "clips") {
+    const list = joinedList(state);
+    if (!list || list.outro === "off" || totalDuration(list) >= OUTRO_SEC - 0.001) return null;
+    return `The outro is ${OUTRO_SEC} seconds, longer than this video. Turn it off or add another clip.`;
+  }
   if (!state.draft || state.options.outro === "off") return null;
   if (totalDuration(state.draft.editList) >= OUTRO_SEC - 0.001) return null;
   return `The outro is ${OUTRO_SEC} seconds, longer than this video. Turn it off or make a longer draft.`;
@@ -373,9 +394,11 @@ export function jobView(job, data, pollError) {
 export const jobActive = (view) => Boolean(view && ACTIVE.includes(view.status));
 
 export function canRender(state, view) {
-  if (!state.draft || state.rendering || state.clearing || draftStale(state)) return false;
+  if (state.rendering || state.clearing) return false;
   if (jobActive(view ?? (state.job ? jobView(state.job, null, null) : null))) return false;
   if (outroProblem(state)) return false;
+  if (state.mode === "clips") return state.phase === "ready" && !clipsArriving(state) && joinedList(state) !== null;
+  if (!state.draft || draftStale(state)) return false;
   return slotProblems(state.draft.editList, filesById(state)).length === 0;
 }
 
@@ -526,7 +549,13 @@ function step(state, action) {
     case "clear/failed":
       return { ...state, clearing: false };
     case "project/cleared":
-      return { ...initialState, phase: "ready", limits: state.limits };
+      return {
+        ...initialState,
+        phase: "ready",
+        limits: state.limits,
+        mode: state.mode,
+        clips: { ...state.clips, order: [], left: [] },
+      };
 
     case "files/picked": {
       const { plan } = action;
@@ -652,6 +681,15 @@ function step(state, action) {
       return { ...state, analysis: { fileId: action.fileId, status: "error", tempo: null, error: action.message } };
     }
 
+    case "mode/changed":
+      return { ...state, mode: action.mode };
+    case "clips/changed":
+      return { ...state, clips: { ...state.clips, [action.key]: action.value } };
+    case "clips/used": {
+      const left = state.clips.left.filter((id) => id !== action.fileId);
+      return { ...state, clips: { ...state.clips, left: action.used ? left : [...left, action.fileId] } };
+    }
+
     case "options/changed":
       return { ...state, options: { ...state.options, [action.key]: action.value } };
     case "start/set":
@@ -691,7 +729,7 @@ function step(state, action) {
       return {
         ...state,
         rendering: false,
-        job: { jobId: action.jobId, status: "queued", percent: 0, position: null, message: null, restored: false, lost: false },
+        job: { jobId: action.jobId, status: "queued", percent: 0, position: null, message: null, restored: false, lost: false, aspect: action.aspect },
       };
     case "job/lost":
       if (state.job?.jobId !== action.jobId) return state;
