@@ -45,6 +45,12 @@ workApi.interceptors.request.use((config) => {
 // would present an already-spent token and sign the user out.
 let refreshInFlight = null;
 
+// The home page shows a little Work data too. A session that ended must not
+// pull someone off that page; its Work tile offers to sign in instead.
+const goToLogin = () => {
+  if (window.location.pathname.startsWith("/work")) window.location.href = "/work/login";
+};
+
 export function refreshAccessToken() {
   if (refreshInFlight) return refreshInFlight;
 
@@ -53,7 +59,7 @@ export function refreshAccessToken() {
 
     if (!refreshToken) {
       clearTokens();
-      window.location.href = "/work/login";
+      goToLogin();
       const err = new Error("No refresh token");
       err.code = NO_REFRESH_TOKEN;
       throw err;
@@ -79,7 +85,7 @@ export function refreshAccessToken() {
       // there is what forced a fresh login every time signal dropped.
       if (isAuthRejection(refreshError)) {
         clearTokens();
-        window.location.href = "/work/login";
+        goToLogin();
       }
       throw refreshError;
     }

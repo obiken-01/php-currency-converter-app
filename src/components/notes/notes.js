@@ -44,6 +44,16 @@ export const isEmptyNote = (n) =>
 
 export const byNewest = (notes) => [...notes].sort((a, b) => b.updatedAt - a.updatedAt);
 
+/** Pins a note to the home page, or unpins it. Only one is pinned at a time. */
+export const togglePin = (notes, id) =>
+  notes.map((n) => ({ ...n, pinned: n.id === id && !n.pinned }));
+
+/** The note the home page shows: the pinned one, or the last edited. */
+export function homeNote(notes) {
+  const shown = byNewest(notes.filter((n) => !isEmptyNote(n)));
+  return shown.find((n) => n.pinned) ?? shown[0];
+}
+
 /** One line under the title in the list of notes. */
 export function summary(note) {
   if (note.kind === "note") return note.body.trim().split("\n")[0] || "Empty note";

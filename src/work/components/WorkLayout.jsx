@@ -117,7 +117,7 @@ export default function WorkLayout() {
             <IconButton
               edge="start"
               size="small"
-              onClick={() => navigate("/currency")}
+              onClick={() => navigate("/")}
               sx={{ mr: 1 }}
             >
               <ArrowBackIcon fontSize="small" />

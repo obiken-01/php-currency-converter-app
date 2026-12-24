@@ -15,9 +15,15 @@ The React Compiler is not enabled on this template because of its impact on dev 
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
 
-## Everyday tools (`/more`)
+## Home page (`/`)
 
-The "More" tab opens five public tools. Each loads when first opened and keeps its data in the
+`src/components/home/` is a dashboard over the other tools. Each tile reads what its tool already
+keeps in the browser, and refreshes rates and the forecast when online. The Work tile loads hours
+and tasks only when signed in. The note tile shows the note pinned on `/notes`, or the last edited.
+
+## Everyday tools
+
+The home page opens five public tools that have no tab of their own. Each loads when first opened and keeps its data in the
 browser; no sign-in and no change to the API.
 
 | Page | Folder | Notes |
@@ -28,7 +34,8 @@ browser; no sign-in and no change to the API.
 | `/pdf` | `src/components/scan/` | Straightens photos and writes a PDF on the device. Nothing is uploaded or kept. |
 | `/units` | `src/components/units/` | Unit tables and conversion. |
 
-To add a tool, add it to `src/components/more/moreTools.jsx` and give it a route in `src/App.jsx`.
+To add a tool, give it a route in `src/App.jsx`, a way in on the home page, and add its path to
+`HOME_TOOLS` in `src/components/common/TopMenu.jsx`.
 
 ## Studio (`/work/studio`)
 

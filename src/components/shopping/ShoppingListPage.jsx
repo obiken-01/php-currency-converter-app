@@ -16,21 +16,12 @@ import CameraAltIcon from "@mui/icons-material/CameraAlt";
 import DeleteSweepIcon from "@mui/icons-material/DeleteSweep";
 
 import ShoppingItem from "./ShoppingItem";
-import { SHOPPING_STORAGE_KEY as STORAGE_KEY } from "../../lib/domainMove";
+import { loadShoppingList, saveShoppingList } from "./shoppingList";
 
 const API_URL = `${
   import.meta.env.VITE_API_URL ?? "https://api.ralphalcaide.com/api"
 }/shopping-list/parse`;
 const API_KEY = import.meta.env.VITE_SHOPPING_API_KEY ?? "";
-
-function loadList() {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : [];
-  } catch {
-    return [];
-  }
-}
 
 function createItem(overrides = {}) {
   return {
@@ -46,13 +37,13 @@ function createItem(overrides = {}) {
 }
 
 export default function ShoppingListPage() {
-  const [items, setItems] = useState(loadList);
+  const [items, setItems] = useState(loadShoppingList);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const fileInputRef = useRef(null);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    saveShoppingList(items);
   }, [items]);
 
   async function handleImageUpload(e) {

@@ -11,7 +11,7 @@ vi.stubGlobal("localStorage", {
   setItem: (k, v) => store.set(k, String(v)),
   removeItem: (k) => store.delete(k),
 });
-const fakeWindow = { location: { href: "" } };
+const fakeWindow = { location: { href: "", pathname: "/work/tasks" } };
 vi.stubGlobal("window", fakeWindow);
 
 const { default: workApi, refreshAccessToken } = await import("./workApi");
@@ -33,6 +33,7 @@ let postSpy;
 beforeEach(() => {
   store.clear();
   fakeWindow.location.href = "";
+  fakeWindow.location.pathname = "/work/tasks";
   postSpy = vi.spyOn(axios, "post");
   delete workApi.defaults.headers.common.Authorization;
 });
@@ -94,6 +95,17 @@ describe("refreshAccessToken", () => {
     expect(localStorage.getItem("work_access_token")).toBeNull();
     expect(localStorage.getItem("work_refresh_token")).toBeNull();
     expect(fakeWindow.location.href).toBe("/work/login");
+  });
+
+  it("clears tokens but stays put outside the Work pages", async () => {
+    store.set("work_access_token", "a1");
+    store.set("work_refresh_token", "r1");
+    fakeWindow.location.pathname = "/";
+    postSpy.mockRejectedValue({ response: { status: 401 } });
+
+    await expect(refreshAccessToken()).rejects.toBeTruthy();
+    expect(localStorage.getItem("work_access_token")).toBeNull();
+    expect(fakeWindow.location.href).toBe("");
   });
 
   it("keeps tokens when the network is down", async () => {
