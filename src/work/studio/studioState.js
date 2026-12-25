@@ -14,6 +14,7 @@ export const DEFAULT_OPTIONS = {
   variety: true,
   logo: true,
   outro: "off",
+  quality: "best",
 };
 
 export const ASPECTS = ["9:16", "16:9", "4:5"];
@@ -25,6 +26,8 @@ export const LOGO = [true, false];
 export const OUTROS = ["off", "footage", "card"];
 export const OUTRO_AT = ["over", "after"];
 export const OUTRO_LABELS = { off: "off", footage: "over footage", card: "blue card" };
+export const QUALITIES = ["best", "small"];
+export const QUALITY_LABELS = { best: "best", small: "smaller file" };
 /** Every outro is this long. */
 export const OUTRO_SEC = 6;
 
@@ -344,12 +347,13 @@ export function draftRequest(state, seed) {
   return request;
 }
 
-/** The edit list as posted to the render: the draft's, with the logo and outro chosen now (not draft settings). */
+/** The edit list as posted to the render: the draft's, with the logo, outro and quality chosen now (not draft settings). */
 export function renderPayload(state) {
-  if (state.mode === "clips") return joinedList(state);
-  const { logo, outro } = state.options;
-  // "off" is left out: a render service from before the outro refuses unknown fields.
-  return { ...state.draft.editList, logo, ...(outro !== "off" && { outro }) };
+  const { logo, outro, quality } = state.options;
+  // Defaults are left out: a render service from before an option refuses unknown fields.
+  const size = quality !== "best" && { quality };
+  if (state.mode === "clips") return { ...joinedList(state), ...size };
+  return { ...state.draft.editList, logo, ...(outro !== "off" && { outro }), ...size };
 }
 
 /** Why the chosen outro cannot be used with this draft, or null. */

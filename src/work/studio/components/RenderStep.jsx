@@ -13,9 +13,10 @@ import {
   Typography,
 } from "@mui/material";
 import StepCard from "./StepCard";
+import Choice from "./Choice";
 import { slotProblems } from "../slotEdits";
 import { studioApi } from "../studioApi";
-import { canRender, clipsArriving, filesById, joinedList, outroProblem, problemSummary, renderLine, ttlLine } from "../studioState";
+import { QUALITIES, QUALITY_LABELS, canRender, clipsArriving, filesById, joinedList, outroProblem, problemSummary, renderLine, ttlLine } from "../studioState";
 
 /** "9:16" -> "9 / 16"; anything else falls back to a portrait box. */
 function aspectRatio(aspect) {
@@ -189,6 +190,20 @@ export default function RenderStep({ state, job, downloading, actions }) {
           </Typography>
         )}
         {outroWarning && <Alert severity="warning">{outroWarning}</Alert>}
+
+        <Choice
+          label="Quality"
+          value={state.options.quality}
+          values={QUALITIES}
+          format={(v) => QUALITY_LABELS[v]}
+          disabled={!enabled}
+          onChange={(v) => actions.setOption("quality", v)}
+        />
+        {state.options.quality === "small" && (
+          <Typography variant="caption" color="text.secondary">
+            About half the size, with slightly less fine detail. Quicker to upload and send.
+          </Typography>
+        )}
 
         <Box>
           <Button

@@ -109,6 +109,7 @@ describe("initial state", () => {
       variety: true,
       logo: true,
       outro: "off",
+      quality: "best",
     });
     expect(initialState.options).toEqual(DEFAULT_OPTIONS);
     expect(initialState.phase).toBe("loading");
@@ -547,6 +548,15 @@ describe("draft", () => {
     expect(renderPayload(s).outro).toBe("footage");
     expect(draftStale(s)).toBe(false);
     expect(draftRequest(s, 1)).not.toHaveProperty("outro");
+  });
+
+  it("the quality is a render setting: sent only for a smaller file, never a draft setting", () => {
+    let s = draftOf(ready(), [videoSeg("v1", 0, 8)]);
+    expect(renderPayload(s)).not.toHaveProperty("quality");
+    s = reducer(s, { type: "options/changed", key: "quality", value: "small" });
+    expect(renderPayload(s).quality).toBe("small");
+    expect(draftStale(s)).toBe(false);
+    expect(draftRequest(s, 1)).not.toHaveProperty("quality");
   });
 
   it("an outro longer than the video blocks the render until it is turned off", () => {
