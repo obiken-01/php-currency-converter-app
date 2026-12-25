@@ -85,6 +85,12 @@ describe("join clips on the page", () => {
     expect(canRender(run(s, { type: "clips/changed", key: "outro", value: "off" }), null)).toBe(true);
   });
 
+  it("sends the quality only for a smaller file", () => {
+    const s = load([video("a")]);
+    expect(renderPayload(s)).toEqual(joinedList(s));
+    expect(renderPayload(run(s, { type: "options/changed", key: "quality", value: "small" })).quality).toBe("small");
+  });
+
   it("plays the outro after the video, whatever its length", () => {
     const s = load([video("a", { durationSec: 5 })]);
     expect(renderPayload(s)).not.toHaveProperty("outroAt");

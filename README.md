@@ -50,7 +50,7 @@ A switch at the top picks the mode. **Music edit** has four steps:
 2. **Options.** Aspect (9:16, 16:9, 4:5), pace, length, music or silent, and an optional template.
 3. **Draft.** A cut on the beat. Reshuffle for another one, swap a clip, skip a slot, or save the
    timings as a template (kept in this browser's `localStorage`).
-4. **Render.** Progress, then Download. The server deletes the video 15 minutes after a download
+4. **Render.** Best quality or a smaller file (about half the size), progress, then Download. The server deletes the video 15 minutes after a download
    and the uploads after the service's time limit.
 
 **Join clips** needs no song: upload one or more videos, arrange or untick them, and render. Every
@@ -58,6 +58,7 @@ video plays in full with its own sound (or muted), and the outro plays over the 
 if chosen, after the video ends.
 The shape follows the first video, and videos of another shape get black bars instead of a crop.
 It needs a render service that knows `audioMode: "clips"`, so deploy studio-render first.
+The smaller file needs one that knows `quality`; it has the same place in both modes.
 
 ### Who sees it
 
